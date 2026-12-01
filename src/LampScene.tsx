@@ -375,27 +375,72 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     const baseOffset = size.height * ((compact ? 0.15 : 0.10) + desktopOffset)
     Object.assign(camera, { zoom: baseZoom })
     camera.setViewOffset(size.width, size.height, 0, baseOffset, size.width, size.height)
+    let left = Infinity
+    let right = -Infinity
     let top = Infinity
     let bottom = -Infinity
     const fit = framing.current
-    const bounds = [[0, 1.18], [modelHeight, 0.51]]
+    const bounds = [[0, 1.18], [shadeRimHeight, 2], [modelHeight, 0.51]]
     for (let sample = 0; sample < 32; sample++) {
       const angle = sample / 32 * Math.PI * 2
       for (const [height, radius] of bounds) {
         fit.point.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius).project(camera)
+        const horizontal = (1 + fit.point.x) * size.width / 2
         const vertical = (1 - fit.point.y) * size.height / 2
+        left = Math.min(left, horizontal)
+        right = Math.max(right, horizontal)
         top = Math.min(top, vertical)
         bottom = Math.max(bottom, vertical)
       }
     }
-    const scale = Math.min(1, Math.max(1, fit.bottom - fit.top) / (bottom - top))
+    const fittedRadius = Math.max(size.width / 2 - left, right - size.width / 2)
+    const scale = Math.min(1, (size.width - 32) / (2 * fittedRadius), Math.max(1, fit.bottom - fit.top - 8) / (bottom - top))
     const center = size.height / 2 - baseOffset
     const fittedBottom = center + (bottom - center) * scale
     fit.baseZoom = baseZoom
     fit.baseOffset = baseOffset
     fit.fittedZoom = baseZoom * scale
-    fit.fittedOffset = baseOffset + fittedBottom - fit.bottom
-  }, [camera, size.width, size.height])
+    fit.fittedOffset = baseOffset + fittedBottom - fit.bottom + 4
+    left = Infinity
+    right = -Infinity
+    top = Infinity
+    bottom = -Infinity
+    const steps = reducedMotion ? 0 : 128
+    for (let step = 0; step <= steps; step++) {
+      const phase = reducedMotion ? 0.9 : THREE.MathUtils.lerp(printingStart, 0.9, step / steps)
+      const assembly = assemblyMotion(phase, reducedMotion).base
+      Object.assign(camera, { zoom: printMotion(phase, reducedMotion).zoom * THREE.MathUtils.lerp(baseZoom, fit.fittedZoom, assembly) })
+      const offset = THREE.MathUtils.lerp(baseOffset, fit.fittedOffset, assembly)
+      camera.setViewOffset(size.width, size.height, 0, offset, size.width, size.height)
+      const shade = shadePose(phase, reducedMotion, size.width)
+      const reveal = formation(phase, reducedMotion)
+      const printHeight = THREE.MathUtils.lerp(shadeRimHeight, modelHeight, reveal.shade)
+      const base = baseHeight(phase, reducedMotion, size.width)
+      for (let sample = 0; sample < 32; sample++) {
+        const angle = sample / 32 * Math.PI * 2
+        for (let edge = 0; edge < (reveal.base > 0 ? 4 : 2); edge++) {
+          const height = edge === 0 ? shadeRimHeight * shade.scale + shade.offsetY
+            : edge === 1 ? printHeight * shade.scale + shade.offsetY
+              : edge === 2 ? base : shadeStart * shade.scale + shade.offsetY
+          const radius = edge < 2 ? 2 * shade.scale : 1.18
+          fit.point.set(Math.cos(angle) * radius, height, Math.sin(angle) * radius).project(camera)
+          const horizontal = (1 + fit.point.x) * size.width / 2
+          const vertical = (1 - fit.point.y) * size.height / 2
+          left = Math.min(left, horizontal)
+          right = Math.max(right, horizontal)
+          top = Math.min(top, vertical)
+          bottom = Math.max(bottom, vertical)
+        }
+      }
+    }
+    const horizontalRadius = Math.max(size.width / 2 - left, right - size.width / 2)
+    const safetyScale = Math.min(1, (size.width - 32) / (2 * horizontalRadius), Math.max(1, fit.bottom - fit.top - 8) / (bottom - top))
+    const scaledTop = size.height / 2 + (top - size.height / 2) * safetyScale
+    const scaledBottom = size.height / 2 + (bottom - size.height / 2) * safetyScale
+    const shift = Math.max(0, fit.top + 4 - scaledTop) - Math.max(0, scaledBottom - fit.bottom + 4)
+    fit.baseZoom *= safetyScale
+    fit.baseOffset = baseOffset * safetyScale - shift
+  }, [camera, size.width, size.height, reducedMotion])
   useFrame((state) => {
     const activeCamera = state.camera
     if (!(activeCamera instanceof THREE.PerspectiveCamera)) return
