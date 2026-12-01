@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { SVGResult } from 'three/addons/loaders/SVGLoader.js'
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
@@ -12,6 +12,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { archCurlEnd, archCurlStart, architectureDetailOpacity, architectureLayout, centralWindowLayout, centralWindowPattern } from './architectureLayout'
 import { cuspedWindowPoints, palaceDomePoints, vectorArchWindowPoints } from './architectureProfiles'
 import { prepareTrimPaths } from './architectureTrim'
+import { createEditionTheme } from './editionTheme'
 
 const architectureEnd = archCurlEnd
 const archOrder = [3, 0, 1, 2]
@@ -78,14 +79,25 @@ function lineMaterial(trimmed = false) {
   return material
 }
 
-export default function ArchitectureArches({ svg, motif, vector, progress, entrance, reducedMotion }: {
+export default function ArchitectureArches({ svg, motif, vector, progress, entrance, reducedMotion, ink }: {
   svg: SVGResult
   motif: THREE.Texture
   vector: RefObject<THREE.Group | null>
   progress: number
   entrance: number
   reducedMotion: boolean
+  ink: string
 }) {
+  const theme = createEditionTheme(ink)
+  const invalidate = useThree((state) => state.invalidate)
+  const renderer = useThree((state) => state.gl)
+  const size = useThree((state) => state.size)
+  const headingTop = useRef<number | undefined>(undefined)
+  useLayoutEffect(() => {
+    const viewport = renderer.domElement.closest('.experience-sticky')
+    const identity = viewport?.querySelector('.edition-identity')
+    if (viewport && identity) headingTop.current = identity.getBoundingClientRect().top - viewport.getBoundingClientRect().top
+  }, [renderer, size.width, size.height])
   const [curves] = useState(() => archCurves(svg))
   const root = useRef<THREE.Group>(null)
   const panels = useRef<Line2[]>([])
@@ -207,6 +219,15 @@ export default function ArchitectureArches({ svg, motif, vector, progress, entra
     }
   }, [curves, svg, motif])
 
+  useLayoutEffect(() => {
+    measure.ink.set(theme.ink)
+    const uniforms = windowBacking.current?.material.uniforms
+    uniforms?.windowInk.value.set(theme.ink)
+    uniforms?.insetInk.value.set(theme.inset)
+    uniforms?.shadowInk.value.set(theme.shadow)
+    invalidate()
+  }, [theme.ink, theme.inset, theme.shadow, measure, svg, motif, invalidate])
+
   useFrame((state) => {
     const target = vector.current
     const elevation = building.current
@@ -243,7 +264,7 @@ export default function ArchitectureArches({ svg, motif, vector, progress, entra
     measure.right.setFromMatrixColumn(state.camera.matrixWorld, 0)
     measure.point.set(0, 1.6, 0).add(measure.right).project(state.camera)
     const pixelsPerUnit = Math.abs(measure.point.x - measure.center.x) * viewportWidth / 2
-    const { drawingWidth: width, ledgeOverhang, top, arcadeHeight, bandHeight, roofBase, roofWidth, fitScale, fitOffset } = architectureLayout(viewportWidth, height)
+    const { drawingWidth: width, ledgeOverhang, top, arcadeHeight, bandHeight, roofBase, roofWidth, fitScale, fitOffset } = architectureLayout(viewportWidth, height, headingTop.current)
     const window = centralWindowLayout(viewportWidth, height)
     const pattern = centralWindowPattern(window.windowWidth, window.windowHeight, window.closeZoom)
     if (patternLayout.current !== pattern.key) {
@@ -257,8 +278,8 @@ export default function ArchitectureArches({ svg, motif, vector, progress, entra
       backing.material.uniforms.patternGrid.value.set(pattern.columns, pattern.rows)
       backing.material.uniforms.patternSize.value.set(window.windowWidth, window.windowHeight)
       backing.material.uniforms.patternOrigin.value = (pattern.originX - 962.003) * window.windowWidth / (1370.03 - 553.976)
-      backing.material.uniforms.insetInk.value.set(pattern.insetInk)
-      backing.material.uniforms.shadowInk.value.set(pattern.shadowInk)
+      backing.material.uniforms.insetInk.value.set(theme.inset)
+      backing.material.uniforms.shadowInk.value.set(theme.shadow)
       backing.material.uniforms.shadowOpacity.value = pattern.shadowOpacity
       patternLayout.current = pattern.key
     }

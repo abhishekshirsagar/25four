@@ -1,6 +1,9 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight } from 'lucide-react'
+import EditionMap from './EditionMap'
+import type { KamanEdition } from './EditionMap'
+import { createEditionTheme } from './editionTheme'
 import './product.css'
 import { archCurlEnd, archCurlStart, architectureDetailOpacity, centralWindowLayout, centralWindowPattern, vectorArchPath, vectorTiltEnd } from './architectureLayout'
 
@@ -46,17 +49,68 @@ function returningTimeFor(distance: number) {
   return (lower + upper) / 2
 }
 
+const kamanEditions: KamanEdition[] = [
+  {
+    id: 'bagru',
+    name: 'Bagru',
+    coordinates: [26.82, 75.55],
+    color: '#02144c',
+    markerOffset: [-24, 0],
+    body: 'Indigo and white, inspired by Bagru block printing, give the lamp its quiet daytime character. By night, warm light glows through the shade, bringing a softer rhythm to the room.',
+  },
+  {
+    id: 'pipar',
+    name: 'Pipar',
+    coordinates: [26.39, 73.54],
+    color: '#376886',
+    markerOffset: [-10, 24],
+    body: 'Blue and white give this Pipar test edition a cooler daytime character. By night, warm light glows through the shade, bringing a softer rhythm to the room.',
+  },
+  {
+    id: 'kota',
+    name: 'Kota',
+    coordinates: [25.18, 75.83],
+    color: '#647991',
+    body: 'Slate blue and white give this Kota test edition a cooler daytime character. By night, light glows through the shade, bringing a softer rhythm to the room.',
+  },
+  {
+    id: 'sikar',
+    name: 'Sikar',
+    coordinates: [27.61, 75.14],
+    color: '#4f725f',
+    labelPosition: 'above',
+    body: 'Green and white give this Sikar test edition a quiet daytime character. By night, warm light glows through the shade, bringing a softer rhythm to the room.',
+  },
+  {
+    id: 'barmer',
+    name: 'Barmer',
+    coordinates: [25.75, 71.39],
+    color: '#b78b42',
+    body: 'Ochre and white give this Barmer test edition a warmer daytime character. By night, light glows through the shade, bringing a softer rhythm to the room.',
+  },
+  {
+    id: 'sanganer',
+    name: 'Sanganer',
+    coordinates: [26.82, 75.78],
+    color: '#b46548',
+    markerOffset: [22, -16],
+    labelPosition: 'above',
+    body: 'Terracotta and white give this Sanganer test edition a warmer daytime character. By night, light glows through the shade, bringing a softer rhythm to the room.',
+  },
+]
+
 const chapters = [
   { label: 'MAKING', title: <>Old arches.<br />New ways.</>, body: 'Named after Rajasthani arches, the lamp brings four identical forms together around one centre. The lamp is 3D printed in PLA, a contemporary process for an architectural form.' },
-  { label: 'VIBE', title: <>Cool by day.<br />Warm by night.</>, body: 'Indigo and white, inspired by Bagru block printing, give the lamp its quiet daytime character. By night, warm light glows through the shade, bringing a softer rhythm to the room.' },
+  { label: 'VIBE', title: null, body: kamanEditions[0].body },
 ]
 
 function Wordmark({ onHome }: { onHome?: () => void }) {
   return <a className="wordmark" href="#home" onClick={(event) => { if (onHome) { event.preventDefault(); onHome() } }} aria-label="25.four home"><i className="wordmark-symbol" aria-hidden="true"><img src={`${assetBase}studio-mark.svg`} alt="" /></i><span>25.<b>four</b></span></a>
 }
 
-const HeroArtwork = memo(function HeroArtwork({ ready }: { ready: boolean }) {
+const HeroArtwork = memo(function HeroArtwork({ ready, color }: { ready: boolean; color: string }) {
   if (ready) return null
+  const theme = createEditionTheme(color)
   const opening = centralWindowLayout(window.innerWidth, window.innerHeight)
   const pattern = centralWindowPattern(opening.windowWidth, opening.windowHeight, opening.closeZoom)
   const sourceHeight = pattern.sourceHeight
@@ -73,10 +127,10 @@ const HeroArtwork = memo(function HeroArtwork({ ready }: { ready: boolean }) {
             <image href={pattern.shadowUrl} x={553.976} y={0} width={1370.03 - 553.976} height={sourceHeight} preserveAspectRatio="none" />
           </mask>
         </defs>
-        <path d={path} fill={pattern.insetInk} />
-        <path d={path} fill="#02144c" mask="url(#window-pattern-mask)" />
+        <path d={path} fill={theme.inset} />
+        <path d={path} fill={theme.ink} mask="url(#window-pattern-mask)" />
         <g opacity="0.1" clipPath="url(#window-pattern-clip)" mask="url(#window-pattern-mask)">{pattern.motifs.map((motif) => <image key={`${motif.x}:${motif.y}`} href={`${assetBase}kaman-motif-white.svg`} x={motif.x} y={motif.y} width={motif.size} height={motif.size} />)}</g>
-        <path d={path} fill={pattern.shadowInk} opacity={pattern.shadowOpacity} mask="url(#window-shadow-mask)" />
+        <path d={path} fill={theme.shadow} opacity={pattern.shadowOpacity} mask="url(#window-shadow-mask)" />
       </svg>
     </div>
   )
@@ -87,6 +141,16 @@ function App() {
   const [modelReady, setModelReady] = useState(false)
   const [progress, setProgress] = useState(0)
   const [activeChapter, setActiveChapter] = useState(0)
+  const [returningToMaking, setReturningToMaking] = useState(false)
+  const [selectedEdition, setSelectedEdition] = useState(kamanEditions[0])
+  useLayoutEffect(() => {
+    const theme = createEditionTheme(selectedEdition.color)
+    const root = document.documentElement
+    root.style.setProperty('--theme-accent', theme.accent)
+    root.style.setProperty('--theme-ink', theme.ink)
+    root.dataset.edition = selectedEdition.id
+  }, [selectedEdition.color, selectedEdition.id])
+  const [mapArtworkLayer, setMapArtworkLayer] = useState<HTMLDivElement | null>(null)
   const [lampEnabled, setLampEnabled] = useState(false)
   const [togglePhase, setTogglePhase] = useState<TogglePhase>('hidden')
   const togglePhaseRef = useRef<TogglePhase>('hidden')
@@ -148,6 +212,7 @@ function App() {
       changeTogglePhase('hidden')
     }
     const revealControls = () => {
+      setReturningToMaking(false)
       clearTimeout(lightTimer)
       setLampEnabled(false)
       changeTogglePhase('growing')
@@ -182,6 +247,9 @@ function App() {
       const start = scrollY
       const startProgress = (start - section.origin) / section.span
       direction = Math.sign(target - start)
+      const returning = direction < 0 && targetProgress < 0.9
+      setReturningToMaking(returning)
+      if (returning) setActiveChapter(0)
       if (targetProgress >= 0.9) {
         exitingControls = false
         if (togglePhaseRef.current === 'turning-off' || togglePhaseRef.current === 'shrinking') {
@@ -308,7 +376,7 @@ function App() {
     }
     const wheel = (event: WheelEvent) => {
       if (!modelReady || event.ctrlKey || Math.abs(event.deltaY) < 0.5 || Math.abs(event.deltaX) > Math.abs(event.deltaY) || (!inside() && !moving)) return
-      if (event.target instanceof HTMLElement && event.target.closest('dialog,input,textarea,select,[contenteditable="true"]')) return
+      if (event.target instanceof HTMLElement && event.target.closest('.edition-map,dialog,input,textarea,select,[contenteditable="true"]')) return
       event.preventDefault()
       const now = performance.now()
       const gap = now - lastWheel
@@ -327,7 +395,8 @@ function App() {
       touchHorizontal = event.touches[0]?.clientX ?? 0
       const section = bounds()
       touchAtDetails = Math.abs(scrollY - section.positions[section.positions.length - 1]) <= 2
-      touchEligible = modelReady && event.touches.length === 1 && (inside() || moving || touchAtDetails)
+      const onMap = event.target instanceof Element && Boolean(event.target.closest('.edition-map'))
+      touchEligible = !onMap && modelReady && event.touches.length === 1 && (inside() || moving || touchAtDetails)
       touchCaptured = false
       touchHandled = moving || performance.now() - finishedAt < 220
     }
@@ -346,7 +415,7 @@ function App() {
     const endTouch = () => { touchEligible = false; touchCaptured = false; touchHandled = false }
     const keyboard = (event: KeyboardEvent) => {
       if (!modelReady || (!inside() && !moving) || event.ctrlKey || event.metaKey || event.altKey) return
-      if (event.target instanceof HTMLElement && event.target.closest('button,a,input,textarea,select,[contenteditable="true"]')) return
+      if (event.target instanceof HTMLElement && event.target.closest('.edition-map,button,a,input,textarea,select,[contenteditable="true"]')) return
       if (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'].includes(event.key)) return
       event.preventDefault()
       if (event.key === 'Home') animateTo(0)
@@ -399,44 +468,48 @@ function App() {
     <>
       <a className="skip-link" href="#details">Skip to specifications</a>
       <main>
-        <section className="experience" id="home" ref={story} data-guided={modelReady} aria-label="Kaman, the Bagru edition">
-          <div className="experience-sticky" data-chapter={activeChapter + 1} data-presentation={entrance.toFixed(4)} data-view={entrance >= 0.99 ? 'story' : 'opening'} data-complete={complete} data-centered={centered} data-lit={lightOn} style={{ '--entrance': entrance } as CSSProperties}>
+        <section className="experience" id="home" ref={story} data-guided={modelReady} aria-label={`Kaman, the ${selectedEdition.name} edition`}>
+          <div className="experience-sticky" data-chapter={activeChapter + 1} data-returning={returningToMaking} data-presentation={entrance.toFixed(4)} data-view={entrance >= 0.99 ? 'story' : 'opening'} data-complete={complete} data-centered={centered} data-lit={lightOn} data-editions={showLampControls} style={{ '--entrance': entrance } as CSSProperties}>
             <header className="site-header"><Wordmark onHome={restartPresentation} /><a className="header-link" href="#details">Shop now <ArrowUpRight size={18} /></a></header>
             <section className="landing" aria-labelledby="product-title" inert={entrance > 0.6} style={{ visibility: entrance < 1 ? 'visible' : 'hidden' }}>
-              <HeroArtwork ready={modelReady} />
+              <HeroArtwork ready={modelReady} color={selectedEdition.color} />
               <div className="hero-type" style={{ opacity: heroOpacity }}>
                 <div className="hero-lockup">
-                  <p className="hero-poem"><span>Rooted in Rajasthan.</span><span>Arches. Indigo. Warmth.</span></p>
-                  <h1 className="product-title" id="product-title"><span>KAMAN</span><strong>BAGRU</strong></h1>
+                  <p className="hero-poem"><span>Rooted in Rajasthan.</span><span>Arches. Finery. Warmth.</span></p>
+                  <h1 className="product-title" id="product-title">KAMAN</h1>
                 </div>
                 <div className="landing-bottom"><a className="discover-link" href="#making" title="Discover Kaman" aria-label="Discover Kaman" onClick={(event) => { event.preventDefault(); goToChapter(0) }}><ArrowDown size={22} /></a></div>
               </div>
             </section>
+            <div className="edition-map-backdrop" ref={setMapArtworkLayer} aria-hidden={!showLampControls || returningToMaking} inert={!showLampControls || returningToMaking} />
+            <div className="edition-map-stage" aria-hidden={!showLampControls || returningToMaking} inert={!showLampControls || returningToMaking}>
+              <EditionMap editions={kamanEditions} visible={showLampControls && !returningToMaking} selected={selectedEdition} onSelect={setSelectedEdition} artworkLayer={mapArtworkLayer} />
+            </div>
             <section className="story-presentation" id="making" aria-label="The story of Kaman" inert={entrance < 0.6} style={{ opacity: storyOpacity, visibility: storyOpacity > 0 ? 'visible' : 'hidden' }}>
+              <div className="lamp-controls" data-phase={togglePhase} inert={togglePhase !== 'ready'} style={{ '--toggle-grow': `${toggleGrowMs}ms`, '--toggle-shrink': `${toggleShrinkMs}ms`, '--toggle-switch': `${toggleSwitchMs}ms` } as CSSProperties}><button className="lamp-switch" type="button" role="switch" aria-label="Lamp light" aria-checked={lightOn} title={lightOn ? 'Turn lamp off' : 'Turn lamp on'} disabled={!modelReady} onClick={() => { if (togglePhase === 'ready') setLampEnabled((enabled) => !enabled) }} onTransitionEnd={(event) => { if (event.target === event.currentTarget && event.propertyName === 'transform' && togglePhase === 'shrinking') toggleExit.current() }}><span className="lamp-switch-track" aria-hidden="true"><span className="lamp-switch-thumb" /></span></button></div>
               <div className={`narrative ${showLampControls ? 'narrative--with-switch' : ''}`}>
-                <div className="lamp-controls" data-phase={togglePhase} inert={togglePhase !== 'ready'} style={{ '--toggle-grow': `${toggleGrowMs}ms`, '--toggle-shrink': `${toggleShrinkMs}ms`, '--toggle-switch': `${toggleSwitchMs}ms` } as CSSProperties}><button className="lamp-switch" type="button" role="switch" aria-label="Lamp light" aria-checked={lightOn} title={lightOn ? 'Turn lamp off' : 'Turn lamp on'} disabled={!modelReady} onClick={() => { if (togglePhase === 'ready') setLampEnabled((enabled) => !enabled) }} onTransitionEnd={(event) => { if (event.target === event.currentTarget && event.propertyName === 'transform' && togglePhase === 'shrinking') toggleExit.current() }}><span className="lamp-switch-track" aria-hidden="true"><span className="lamp-switch-thumb" /></span></button></div>
                 <div className="chapter-label"><span>0{activeChapter + 1}</span><span>{chapters[activeChapter].label}</span></div>
                 <div className="chapter-copy" key={activeChapter}>
-                  <h2>{chapters[activeChapter].title}</h2>
-                  <p>{chapters[activeChapter].body}</p>
+                  {chapters[activeChapter].title && <h2>{chapters[activeChapter].title}</h2>}
+                  <p>{activeChapter === 1 ? selectedEdition.body : chapters[activeChapter].body}</p>
                 </div>
                 <nav className="chapter-nav" aria-label="Continue the product story"><button type="button" onClick={advanceStory} aria-label={nextSectionLabel} title={nextSectionLabel}><ArrowDown size={22} /></button></nav>
               </div>
             </section>
-            <div className={`model-stage ${lightOn ? 'is-lit' : ''}`} role="img" aria-label={`Kaman Bagru table lamp, ${complete ? 'fully formed' : 'forming layer by layer'}, light ${lightOn ? 'on' : 'off'}`}>
-              <Suspense fallback={null}><LampScene progress={Math.min(progress, finalCheckpoint)} entrance={entrance} lightOn={lightOn} reducedMotion={reducedMotion} onReady={handleModelReady} /></Suspense>
+            <div className={`model-stage ${lightOn ? 'is-lit' : ''}`} role="img" aria-label={`Kaman ${selectedEdition.name} table lamp, ${complete ? 'fully formed' : 'forming layer by layer'}, light ${lightOn ? 'on' : 'off'}`}>
+              <Suspense fallback={null}><LampScene progress={Math.min(progress, finalCheckpoint)} entrance={entrance} lightOn={lightOn} reducedMotion={reducedMotion} baseInk={selectedEdition.color} onReady={handleModelReady} /></Suspense>
             </div>
           </div>
         </section>
 
         <section className="details-section" id="details" aria-labelledby="details-title">
           <div className="details-inner">
-          <div className="details-heading"><h2 id="details-title"><span>KAMAN</span><br /><strong>BAGRU</strong></h2><div className="technical-drawing"><img src={`${assetBase}lamp-drawing.svg`} alt="Kaman table lamp, in outline" /></div></div>
+          <div className="details-heading"><h2 id="details-title"><span>KAMAN</span><br /><strong>{selectedEdition.name.toUpperCase()}</strong></h2><div className="technical-drawing"><img src={`${assetBase}lamp-drawing.svg`} alt="Kaman table lamp, in outline" /></div></div>
           <div className="details-content"><h3>Specifications.</h3><dl><div><dt>Model</dt><dd>25F-KAM-01</dd></div><div><dt>Dimensions</dt><dd>160 (H) × 200 (W) mm</dd></div><div><dt>Material</dt><dd>Polylactic Acid (PLA)</dd></div><div><dt>Production</dt><dd>3D printed</dd></div><div><dt>Light colour</dt><dd>3000K / warm white</dd></div><div><dt>Power supply</dt><dd>220–240V AC, 50Hz</dd></div></dl></div>
           </div>
         </section>
       </main>
-      <footer className="site-footer"><Wordmark onHome={restartPresentation} /><span>LAMP / KAMAN BAGRU</span><a href="#home" onClick={(event) => { event.preventDefault(); restartPresentation() }} aria-label="Back to top" title="Back to top"><ArrowUp size={21} /></a></footer>
+      <footer className="site-footer"><Wordmark onHome={restartPresentation} /><span>LAMP / KAMAN {selectedEdition.name.toUpperCase()}</span><a href="#home" onClick={(event) => { event.preventDefault(); restartPresentation() }} aria-label="Back to top" title="Back to top"><ArrowUp size={21} /></a></footer>
     </>
   )
 }

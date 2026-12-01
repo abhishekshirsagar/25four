@@ -4,7 +4,7 @@
 
 :root {
   font-family: 'Space Grotesk Variable', sans-serif;
-  color: #02144c;
+  color: var(--ink);
   background: #fff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -16,9 +16,11 @@
   letter-spacing: 0;
   color-scheme: light;
   --paper: #fff;
-  --ink: #02144c;
-  --muted: #72798f;
-  --line: #dce0eb;
+  --theme-accent: #02144c;
+  --theme-ink: #02144c;
+  --ink: var(--theme-ink);
+  --muted: color-mix(in srgb, var(--theme-ink) 60%, #626a81);
+  --line: color-mix(in srgb, var(--theme-ink) 16%, #fff);
   --display: 'Unbounded Variable', sans-serif;
   --serif: 'Platypi Variable', serif;
 }
@@ -31,7 +33,7 @@ button, a { touch-action: manipulation; }
 button { color: inherit; cursor: pointer; border: 0; background: none; }
 a { color: inherit; text-decoration: none; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
-::selection { background: #02144c; color: white; }
+::selection { background: var(--theme-ink); color: white; }
 h1, h2, p { margin: 0; }
 svg { flex-shrink: 0; }
 

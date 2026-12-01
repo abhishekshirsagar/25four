@@ -12,18 +12,21 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
 import type { SVGResult } from 'three/addons/loaders/SVGLoader.js'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
+import { SavePass } from 'three/addons/postprocessing/SavePass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import lampUrl from './assets/lamp-optimized.bin?url'
 import ArchitectureArches, { vectorLineWidth } from './ArchitectureArches'
 import { archCurlEnd, archCurlStart, vectorTiltEnd } from './architectureLayout'
+import { createEditionTheme } from './editionTheme'
 
 export type LampSceneProps = {
   progress: number
   entrance?: number
   lightOn: boolean
   reducedMotion: boolean
+  baseInk?: string
   onReady?: () => void
 }
 
@@ -243,7 +246,7 @@ function createPrintMaterial() {
     shadeScale: { value: 1 },
     shadeOffsetY: { value: 0 },
     lampLight: { value: 0 },
-    lampBase: { value: baseColor },
+    lampBase: { value: baseColor.clone() },
     lampShade: { value: shadeColor },
     lampWarm: { value: warmColor },
   }
@@ -355,10 +358,10 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     if (!viewport || !narrative || !header) return
     const style = getComputedStyle(narrative)
     const gap = parseFloat(style.getPropertyValue('--lamp-framing-gap'))
-    const copyOffset = parseFloat(style.getPropertyValue('--story-copy-offset')) || 0
+    const framingRatio = parseFloat(style.getPropertyValue('--lamp-framing-ratio'))
     const headerPadding = Math.max(0, -parseFloat(getComputedStyle(header, '::before').bottom) || 0)
     framing.current.top = header.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top + headerPadding + 16
-    framing.current.bottom = parseFloat(style.top) - copyOffset - gap - 44 - 8
+    framing.current.bottom = size.height * framingRatio - gap - 44 - 8
   }, [renderer, size.width, size.height])
   useEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return
@@ -401,6 +404,10 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     fit.baseOffset = baseOffset
     fit.fittedZoom = baseZoom * scale
     fit.fittedOffset = baseOffset + fittedBottom - fit.bottom + 4
+    const fittedCenter = fit.bottom - 4 - (bottom - top) * scale / 2
+    const viewport = renderer.domElement.closest<HTMLElement>('.experience-sticky')
+    viewport?.style.setProperty('--lamp-center-y', `${fittedCenter}px`)
+    viewport?.style.setProperty('--lamp-bottom-y', `${fit.bottom - 4}px`)
     left = Infinity
     right = -Infinity
     top = Infinity
@@ -440,7 +447,7 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     const shift = Math.max(0, fit.top + 4 - scaledTop) - Math.max(0, scaledBottom - fit.bottom + 4)
     fit.baseZoom *= safetyScale
     fit.baseOffset = baseOffset * safetyScale - shift
-  }, [camera, size.width, size.height, reducedMotion])
+  }, [camera, renderer, size.width, size.height, reducedMotion])
   useFrame((state) => {
     const activeCamera = state.camera
     if (!(activeCamera instanceof THREE.PerspectiveCamera)) return
@@ -486,49 +493,61 @@ function LampBloom() {
     const previousColor = gl.getClearColor(new THREE.Color())
     const previousAlpha = gl.getClearAlpha()
     const previousToneMapping = gl.toneMapping
-    gl.setClearColor('#ffffff', 1)
+    gl.setClearColor(0x000000, 0)
     Object.assign(gl, { toneMapping: THREE.NoToneMapping })
     const effects = new EffectComposer(gl)
+    const renderScene = new RenderPass(scene, camera)
+    const source = new SavePass()
     const backdrop = new ShaderPass({
-      uniforms: { backgroundColor: { value: background } },
-      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: 'uniform vec3 backgroundColor; void main() { gl_FragColor = vec4(backgroundColor, 1.0); }',
+      uniforms: { tDiffuse: { value: null }, backgroundColor: { value: background } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tDiffuse; uniform vec3 backgroundColor; varying vec2 vUv; void main() { vec4 source = texture2D(tDiffuse, vUv); gl_FragColor = vec4(source.rgb + backgroundColor * (1.0 - source.a), 1.0); }',
     })
     backdrop.uniforms.backgroundColor.value = background
     backdrop.clear = true
     backdrop.material.depthWrite = false
     backdrop.material.depthTest = false
-    const renderScene = new RenderPass(scene, camera)
-    renderScene.clear = false
     const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.45, 1.05)
     const output = new OutputPass()
-    effects.addPass(backdrop)
+    const transparency = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, sceneTexture: { value: source.renderTarget.texture } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tDiffuse; uniform sampler2D sceneTexture; varying vec2 vUv; void main() { float alpha = texture2D(sceneTexture, vUv).a; vec3 color = clamp(texture2D(tDiffuse, vUv).rgb, 0.0, 1.0); gl_FragColor = vec4(max(color - vec3(1.0 - alpha), vec3(0.0)), alpha); }',
+    })
+    transparency.uniforms.sceneTexture.value = source.renderTarget.texture
     effects.addPass(renderScene)
+    effects.addPass(source)
+    effects.addPass(backdrop)
     effects.addPass(bloom)
     effects.addPass(output)
+    effects.addPass(transparency)
     effects.setPixelRatio(gl.getPixelRatio())
     composer.current = effects
     return () => {
       composer.current = null
       effects.dispose()
+      source.dispose()
       backdrop.dispose()
       bloom.dispose()
       output.dispose()
+      transparency.dispose()
       gl.setClearColor(previousColor, previousAlpha)
       Object.assign(gl, { toneMapping: previousToneMapping })
     }
   }, [gl, scene, camera, background])
   useLayoutEffect(() => { composer.current?.setSize(size.width, size.height) }, [size.width, size.height])
   useFrame((state, delta) => {
-    state.gl.setClearColor(background, 1)
+    state.gl.setClearColor(0x000000, 0)
     if (composer.current) composer.current.render(delta)
     else state.gl.render(state.scene, state.camera)
   }, 1)
   return null
 }
 
-function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, onReady }: LampSceneProps) {
+function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, baseInk = '#02144c', onReady }: LampSceneProps) {
+  const theme = createEditionTheme(baseInk)
   const getScene = useThree((state) => state.get)
+  const invalidate = useThree((state) => state.invalidate)
   const source = useLoader(LampLoader, lampUrl)
   const svg = useLoader(SVGLoader, `${assetBase}kaman-hero-solid.svg`)
   const motif = useLoader(THREE.TextureLoader, `${assetBase}kaman-motif-white.svg`)
@@ -628,7 +647,7 @@ function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, onReady }
       graphic.graphicTilt.value = profileTilt
       const architectureHandoff = Number(progress >= archCurlEnd)
       graphic.graphicOpacity.value = (1 - handoff) * architectureHandoff
-      graphic.graphicInk.value.copy(baseColor).lerp(shadeColor, handoff)
+      graphic.graphicInk.value.set(theme.ink).lerp(shadeColor, handoff)
       if (surface.current) surface.current.visible = graphic.graphicFill.value > 0.001
       if (graphicStroke.current) {
         graphicStroke.current.material.userData.guideTilt.value = profileTilt
@@ -672,6 +691,11 @@ function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, onReady }
     }
   }, [motif, surfaceGeometry])
 
+  useLayoutEffect(() => {
+    printing.current?.uniforms.lampBase.value.set(baseInk)
+    invalidate()
+  }, [baseInk, motif, surfaceGeometry, invalidate])
+
   if (warmupError) throw warmupError
 
   return (
@@ -679,7 +703,7 @@ function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, onReady }
       <group ref={outline} position={[0, shadeRimHeight, 0]}>
         <mesh ref={surface} geometry={surfaceGeometry} dispose={null} renderOrder={2} />
       </group>
-      <ArchitectureArches svg={svg} motif={motif} vector={outline} progress={progress} entrance={entrance} reducedMotion={reducedMotion} />
+      <ArchitectureArches svg={svg} motif={motif} vector={outline} progress={progress} entrance={entrance} reducedMotion={reducedMotion} ink={baseInk} />
       <group ref={group} rotation={[0, lampStartRotation, 0]}>
         <mesh ref={mesh} geometry={geometry} visible={false} castShadow receiveShadow dispose={null} />
         <mesh position={[0, 2.05, 0]} visible={lightOn && entrance >= 1}>
@@ -799,7 +823,7 @@ function SceneFrames({ active, ready, progress, entrance, lightOn, reducedMotion
   return null
 }
 
-export default memo(function LampScene({ progress, entrance = 1, lightOn, reducedMotion, onReady }: LampSceneProps) {
+export default memo(function LampScene({ progress, entrance = 1, lightOn, reducedMotion, baseInk = '#02144c', onReady }: LampSceneProps) {
   const container = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(() => !document.hidden)
   const [ready, setReady] = useState(false)
@@ -840,10 +864,11 @@ export default memo(function LampScene({ progress, entrance = 1, lightOn, reduce
       data-print-axis="upright"
       data-print-zoom={printMotion(safeProgress, reducedMotion).zoom.toFixed(4)}
       data-lamp-light={lightOn ? 'on' : 'off'}
+      data-lamp-color={baseInk}
       style={{ position: 'relative', width: '100%', height: '100%', minHeight: 200 }}>
       {webglAvailable && <PreviewBoundary key={attempt} onError={() => setUnavailable(true)}>
-        <Canvas aria-hidden="true" frameloop={active ? 'demand' : 'never'} resize={{ scroll: false }} shadows={{ type: THREE.VSMShadowMap }} dpr={[1, safeProgress < printingStart ? 2 : 1.25]}
-          style={{ position: 'absolute', top: 0, left: '50%', width: '100vw', height: '100%', transform: 'translateX(-50%)' }}
+        <Canvas aria-hidden="true" frameloop={active ? 'demand' : 'never'} resize={{ scroll: false, offsetSize: true }} shadows={{ type: THREE.VSMShadowMap }} dpr={[1, safeProgress < printingStart ? 2 : 1.25]}
+          style={{ position: 'absolute', top: 0, left: '50%', width: '100vw', height: '100%', transform: 'translateX(-50%)', pointerEvents: 'none' }}
           camera={{ position: [2, 3, 8], fov: 32, near: 0.1, far: 80 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'default' }}
           onCreated={({ gl }) => {
@@ -858,7 +883,7 @@ export default memo(function LampScene({ progress, entrance = 1, lightOn, reduce
           <SceneFrames active={active} ready={ready} progress={safeProgress} entrance={entrance} lightOn={lightOn} reducedMotion={reducedMotion} />
           <StudioLights lightOn={lightOn} reducedMotion={reducedMotion} />
           <Suspense fallback={null}>
-            <PrintedLamp progress={safeProgress} entrance={entrance} lightOn={lightOn} reducedMotion={reducedMotion} onReady={() => setReady(true)} />
+            <PrintedLamp progress={safeProgress} entrance={entrance} lightOn={lightOn} reducedMotion={reducedMotion} baseInk={baseInk} onReady={() => setReady(true)} />
           </Suspense>
           <Ground progress={safeProgress} reducedMotion={reducedMotion} lightOn={lightOn} />
           {lightOn && <LampBloom />}
