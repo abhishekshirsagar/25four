@@ -63,7 +63,8 @@
 .experience-sticky[data-editions='true'] .edition-map-backdrop { visibility: visible; opacity: 1; }
 .experience-sticky[data-returning='true'] .edition-map-backdrop { visibility: hidden; opacity: 0; transition-duration: 180ms; }
 .edition-map-focus { position: absolute; inset: 0; }
-.edition-map-artwork { --map-outline-color: color-mix(in srgb, var(--theme-ink) 55%, #fff); --map-outline-opacity: .5; --map-outline-weight: 1.5px; position: absolute; width: var(--map-width, 70vw); aspect-ratio: 420 / 320; transform: translate(var(--map-left, 0px), var(--map-top, 0px)); transition: transform 650ms cubic-bezier(.22, 1, .36, 1) 80ms, width 650ms cubic-bezier(.22, 1, .36, 1) 80ms; }
+.edition-map-artwork { --map-outline-color: color-mix(in srgb, var(--theme-ink) 55%, #fff); --map-outline-opacity: .5; --map-outline-weight: 1.5px; position: absolute; width: var(--map-width, 70vw); aspect-ratio: 420 / 320; transform: translate(var(--map-left, 0px), var(--map-top, 0px)); }
+:where(.edition-map-focus[data-animate='true']) .edition-map-artwork { transition: transform 650ms cubic-bezier(.22, 1, .36, 1) 80ms, width 650ms cubic-bezier(.22, 1, .36, 1) 80ms; }
 .edition-map-outline { display: block; width: 100%; height: 100%; overflow: visible; opacity: var(--map-outline-opacity); }
 .edition-map-outline > use { fill: none; stroke: var(--map-outline-color); stroke-width: var(--map-outline-weight); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .edition-map-location { position: absolute; top: var(--marker-y); left: var(--marker-x); display: block; width: 44px; height: 44px; padding: 0; border-radius: 50%; translate: calc(-50% + var(--marker-offset-x, 0px)) -50%; visibility: hidden; opacity: 0; pointer-events: none; }

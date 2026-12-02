@@ -38,6 +38,7 @@ const referenceLayouts: Record<string, { x: number; y: number; width: number; he
 
 export default function EditionMap({ editions, visible, selected, onSelect, artworkLayer }: EditionMapProps) {
   const mapFocus = useRef<HTMLDivElement>(null)
+  const previousEdition = useRef<string | null>(null)
   const layoutId = selected.id === 'barmer' ? 'pipar' : selected.id
   const layoutEdition = editions.find((edition) => edition.id === layoutId) ?? selected
   const point = mapPoint(layoutEdition.coordinates)
@@ -55,6 +56,8 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
     let cancelled = false
     let revision = 0
     let fittedLayout = ''
+    focus.dataset.animate = String(visible && previousEdition.current !== null && previousEdition.current !== selected.id)
+    previousEdition.current = visible ? selected.id : null
     focus.dataset.arrived = 'false'
     if (!visible) return
     const fitMap = () => {
