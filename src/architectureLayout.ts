@@ -30,7 +30,7 @@ export function architectureLayout(width: number, height: number, headingTop?: n
 }
 
 export function mobileOpeningWidth(width: number, height: number) {
-  return Math.max(width * 2.16, height * 0.99)
+  return Math.max(width * 1.35, height * 0.61875)
 }
 
 export function centralWindowLayout(width: number, height: number) {

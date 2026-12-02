@@ -124,7 +124,7 @@
 @media (max-width: 650px) {
   .details-section { min-height: 100svh; }
   .experience-sticky { --product-copy-top: min(74svh, calc(100svh - 160px)); --product-heading-top: calc(var(--product-copy-top) - 132px); min-height: 0; }
-  .hero-graphic { top: 18%; width: max(216vw, 99svh); transform: translateX(-50%); }
+  .hero-graphic { top: 18%; width: max(135vw, 61.875svh); transform: translateX(-50%); }
   .site-header { --header-inset: 35px; }
   .wordmark { gap: 8px; }
   .wordmark-symbol { width: 43px; height: 13px; }
@@ -133,7 +133,7 @@
   .header-link { font-size: 16px; gap: 10px; }
   .hero-lockup { top: 62%; width: calc(100% - 40px); }
   .hero-poem { margin-bottom: 36px; font-size: 15px; line-height: 1.7; }
-  .product-title { font-size: 76px; }
+  .product-title { font-size: 68px; }
   .landing-bottom { height: calc(38svh - 50%); }
   .experience { height: 380svh; }
   .experience-sticky[data-editions='true'] { --finished-lamp-scale: .9; --finished-lamp-offset-y: -4.8svh; }
@@ -165,13 +165,14 @@
   .site-footer > a:last-child { margin-left: 5px; }
 }
 @media (max-width: 370px) {
-  .product-title { font-size: 60px; }
+  .product-title { font-size: 54px; }
   .chapter-copy h2, .details-content > h3 { font-size: 28px; }
   .chapter-copy p { font-size: 14px; line-height: 1.5; }
   .details-heading h2 { font-size: 30px; }
 }
 
 @media (max-width: 650px) and (max-height: 700px) {
+  .site-header::before { bottom: -20px; }
   .experience-sticky { --product-heading-top: calc(var(--product-copy-top) - 124px); }
   .hero-poem { margin-bottom: 24px; font-size: 14px; line-height: 1.6; }
   .experience-sticky[data-editions='true'] { --finished-lamp-scale: 1; --finished-lamp-offset-y: -2.8svh; }
