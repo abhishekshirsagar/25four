@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import rajasthanOutlineUrl from './assets/rajasthan-outline.svg?url'
+import rajasthanOutline from './assets/rajasthan-outline.svg?raw'
 
 export type KamanEdition = {
   id: string
@@ -26,6 +26,7 @@ function mapPoint([latitude, longitude]: KamanEdition['coordinates']) {
 }
 
 const outlineBounds = { left: 57.28, top: 25.74, right: 364.64, bottom: 305.3 }
+const outlinePath = new DOMParser().parseFromString(rajasthanOutline, 'image/svg+xml').querySelector('path')!.getAttribute('d')!
 const markerOffsets: Record<string, number> = { bagru: -12, sanganer: 12 }
 const mobileMarkerOffsets: Record<string, [number, number]> = { bagru: [40, 0], pipar: [-56, 0], sikar: [24, 0], sanganer: [0, 24] }
 const referenceLamp = { centerX: 720, top: 208, height: 285 }
@@ -39,6 +40,7 @@ const referenceLayouts: Record<string, { x: number; y: number; width: number; he
 export default function EditionMap({ editions, visible, selected, onSelect, artworkLayer }: EditionMapProps) {
   const mapFocus = useRef<HTMLDivElement>(null)
   const selectedMarker = useRef<HTMLDivElement>(null)
+  const outlineRevealed = useRef(false)
   const previousEdition = useRef<string | null>(null)
   const layoutId = selected.id === 'barmer' ? 'pipar' : selected.id
   const reference = referenceLayouts[layoutId] ?? referenceLayouts.bagru
@@ -51,15 +53,19 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
     const identity = viewport?.querySelector<HTMLElement>('.edition-identity')
     const narrative = viewport?.querySelector<HTMLElement>('.narrative')
     const artwork = focus?.querySelector<HTMLElement>('.edition-map-artwork')
-    if (!focus || !viewport || !header || !identity || !narrative || !artwork) return
+    const outline = artwork?.querySelector<SVGPathElement>('.edition-map-outline > path')
+    if (!focus || !viewport || !header || !identity || !narrative || !artwork || !outline) return
     let cancelled = false
     let revision = 0
     let fittedLayout = ''
     focus.dataset.animate = String(visible && previousEdition.current !== null && previousEdition.current !== selected.id)
     previousEdition.current = visible ? selected.id : null
     focus.dataset.arrived = 'false'
+    focus.dataset.drawing = 'false'
     if (selectedMarker.current) selectedMarker.current.dataset.arrived = 'false'
     if (!visible) return
+    focus.dataset.drawing = String(!outlineRevealed.current)
+    outlineRevealed.current = true
     const fitMap = () => {
       if (cancelled) return
       const rect = viewport.getBoundingClientRect()
@@ -109,6 +115,7 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
       focus.style.setProperty('--map-left', `${mapLeft}px`)
       focus.style.setProperty('--map-top', `${mapTop}px`)
       focus.style.setProperty('--map-width', `${scale * 420}px`)
+      focus.style.setProperty('--map-path-scale', `${scale}`)
       const foreground = selectedMarker.current
       for (const edition of editions) {
         const marker = artwork.querySelector<HTMLElement>(`.edition-map-location[data-location="${edition.id}"]`)
@@ -128,9 +135,10 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
           foreground.style.setProperty('--marker-y', `${mapTop + point.y * scale + offsetY}px`)
         }
       }
-      const animations = [...focus.getAnimations(), ...artwork.getAnimations()]
+      const animations = [...focus.getAnimations(), ...artwork.getAnimations(), ...outline.getAnimations()]
       void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
         if (!cancelled && currentRevision === revision) {
+          focus.dataset.drawing = 'false'
           focus.dataset.arrived = 'true'
           if (foreground) foreground.dataset.arrived = 'true'
         }
@@ -156,7 +164,7 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
     </div>
       {artworkLayer && createPortal(<div ref={mapFocus} className="edition-map-focus" style={mapStyle}>
         <div className="edition-map-artwork">
-          <svg viewBox="0 0 420 320" className="edition-map-outline" role="img" aria-label={`Map of Rajasthan showing ${selected.name}`}><use href={`${rajasthanOutlineUrl}#rajasthan-boundary`} /></svg>
+          <svg viewBox="0 0 420 320" className="edition-map-outline" role="img" aria-label={`Map of Rajasthan showing ${selected.name}`}><path d={outlinePath} pathLength={1} vectorEffect="non-scaling-stroke" /></svg>
           {editions.map((edition) => {
             const location = mapPoint(edition.coordinates)
             const style = { '--marker-x': `${location.x / 420 * 100}%`, '--marker-y': `${location.y / 320 * 100}%`, '--marker-offset-x': `${markerOffsets[edition.id] ?? 0}px`, '--edition-color': edition.color } as CSSProperties
