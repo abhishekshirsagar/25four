@@ -40,7 +40,6 @@ const referenceLayouts: Record<string, { x: number; y: number; width: number; he
 export default function EditionMap({ editions, visible, selected, onSelect, artworkLayer }: EditionMapProps) {
   const mapFocus = useRef<HTMLDivElement>(null)
   const selectedMarker = useRef<HTMLDivElement>(null)
-  const outlineRevealed = useRef(false)
   const previousEdition = useRef<string | null>(null)
   const layoutId = selected.id === 'barmer' ? 'pipar' : selected.id
   const reference = referenceLayouts[layoutId] ?? referenceLayouts.bagru
@@ -48,24 +47,38 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
 
   useLayoutEffect(() => {
     const focus = mapFocus.current
+    const backdrop = focus?.closest<HTMLElement>('.edition-map-backdrop')
     const viewport = artworkLayer?.closest<HTMLElement>('.experience-sticky')
     const header = viewport?.querySelector<HTMLElement>('.site-header')
     const identity = viewport?.querySelector<HTMLElement>('.edition-identity')
     const narrative = viewport?.querySelector<HTMLElement>('.narrative')
     const artwork = focus?.querySelector<HTMLElement>('.edition-map-artwork')
     const outline = artwork?.querySelector<SVGPathElement>('.edition-map-outline > path')
-    if (!focus || !viewport || !header || !identity || !narrative || !artwork || !outline) return
+    if (!backdrop || !focus || !viewport || !header || !identity || !narrative || !artwork || !outline) return
     let cancelled = false
     let revision = 0
     let fittedLayout = ''
+    const entering = visible && previousEdition.current === null
+    const leaving = !visible && previousEdition.current !== null
     focus.dataset.animate = String(visible && previousEdition.current !== null && previousEdition.current !== selected.id)
     previousEdition.current = visible ? selected.id : null
     focus.dataset.arrived = 'false'
     focus.dataset.drawing = 'false'
+    backdrop.dataset.erasing = 'false'
     if (selectedMarker.current) selectedMarker.current.dataset.arrived = 'false'
-    if (!visible) return
-    focus.dataset.drawing = String(!outlineRevealed.current)
-    outlineRevealed.current = true
+    if (!visible) {
+      if (!leaving) return
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        backdrop.dataset.erasing = 'done'
+        return
+      }
+      backdrop.dataset.erasing = 'true'
+      void Promise.allSettled(outline.getAnimations().map((animation) => animation.finished)).then(() => {
+        if (!cancelled) backdrop.dataset.erasing = 'done'
+      })
+      return () => { cancelled = true }
+    }
+    focus.dataset.drawing = String(entering)
     const fitMap = () => {
       if (cancelled) return
       const rect = viewport.getBoundingClientRect()

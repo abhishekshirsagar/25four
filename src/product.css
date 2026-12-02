@@ -62,6 +62,8 @@
 .edition-map-backdrop { z-index: 0; visibility: hidden; opacity: 0; transition: opacity 650ms ease, visibility 650ms; }
 .experience-sticky[data-editions='true'] .edition-map-backdrop { visibility: visible; opacity: 1; }
 .experience-sticky[data-returning='true'] .edition-map-backdrop { visibility: hidden; opacity: 0; transition-duration: 180ms; }
+.experience-sticky .edition-map-backdrop[data-erasing='true'] { visibility: visible; opacity: 1; transition: none; }
+.experience-sticky .edition-map-backdrop[data-erasing='done'] { visibility: hidden; opacity: 0; transition: none; }
 .edition-map-focus { position: absolute; inset: 0; }
 .edition-map-selected { display: none; position: absolute; top: var(--marker-y); left: var(--marker-x); width: 44px; height: 44px; translate: -50% -50%; pointer-events: none; z-index: 2; }
 .edition-map-artwork { --map-outline-color: color-mix(in srgb, var(--theme-ink) 55%, #fff); --map-outline-opacity: .5; --map-outline-weight: 1.5px; position: absolute; width: var(--map-width, 70vw); aspect-ratio: 420 / 320; transform: translate(var(--map-left, 0px), var(--map-top, 0px)); }
@@ -69,7 +71,9 @@
 .edition-map-outline { display: block; width: 100%; height: 100%; overflow: visible; opacity: var(--map-outline-opacity); }
 .edition-map-outline > path { fill: none; stroke: var(--map-outline-color); stroke-width: var(--map-outline-weight); stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 :where(.edition-map-focus[data-drawing='true']) .edition-map-outline > path { animation: map-outline-draw 1000ms ease-in-out both; }
+:where(.edition-map-backdrop[data-erasing='true']) .edition-map-outline > path { animation: map-outline-erase 1000ms ease-in-out both; }
 @keyframes map-outline-draw { from { stroke-dasharray: var(--map-path-scale, 1); stroke-dashoffset: var(--map-path-scale, 1); } to { stroke-dasharray: var(--map-path-scale, 1); stroke-dashoffset: 0; } }
+@keyframes map-outline-erase { from { stroke-dasharray: var(--map-path-scale, 1); stroke-dashoffset: 0; } to { stroke-dasharray: var(--map-path-scale, 1); stroke-dashoffset: var(--map-path-scale, 1); } }
 .edition-map-location { position: absolute; top: var(--marker-y); left: var(--marker-x); display: block; width: 44px; height: 44px; padding: 0; border-radius: 50%; translate: calc(-50% + var(--marker-offset-x, 0px)) calc(-50% + var(--marker-offset-y, 0px)); visibility: hidden; opacity: 0; pointer-events: none; }
 .edition-map-focus[data-arrived='true'] .edition-map-location { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 140ms ease; }
 .edition-map-location-dot { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; translate: -50% -50%; border-radius: 50%; overflow: visible; opacity: var(--map-outline-opacity); }
