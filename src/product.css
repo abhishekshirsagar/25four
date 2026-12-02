@@ -32,7 +32,7 @@
 .lamp-switch { display: grid; place-items: center; width: 64px; height: 44px; padding: 0; transform: scale(1); transform-origin: center; transition: transform var(--toggle-grow) cubic-bezier(.2, .8, .2, 1); }
 .lamp-controls[data-phase='hidden'] .lamp-switch, .lamp-controls[data-phase='shrinking'] .lamp-switch { transform: scale(0); }
 .lamp-controls[data-phase='shrinking'] .lamp-switch { transition-duration: var(--toggle-shrink); transition-timing-function: cubic-bezier(.4, 0, 1, 1); }
-.lamp-switch-track { position: relative; display: block; width: 46px; height: 20px; background: color-mix(in srgb, var(--theme-ink) 22%, #fff); transform: skewX(-33.82deg); transition: background var(--toggle-switch); }
+.lamp-switch-track { position: relative; display: block; width: 46px; height: 20px; background: color-mix(in srgb, var(--theme-ink) 30%, #fff); transform: skewX(-33.82deg); transition: background var(--toggle-switch); }
 .lamp-switch-thumb { position: absolute; top: 3.5px; left: 4.2px; width: 15px; height: 13px; background: #fff; transition: transform var(--toggle-switch); }
 .lamp-switch[aria-checked='true'] .lamp-switch-track { background: var(--ink); }
 .lamp-switch[aria-checked='true'] .lamp-switch-thumb { transform: translateX(22.6px); }

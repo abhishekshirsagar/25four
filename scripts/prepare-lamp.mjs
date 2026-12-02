@@ -64,6 +64,7 @@ const positionBits = new Uint32Array(positions.array.buffer, positions.array.byt
 const normalBits = new Uint32Array(normals.array.buffer, normals.array.byteOffset, normals.array.length)
 const uniquePositions = new Float32Array(positions.array.length)
 const uniqueNormals = new Float32Array(normals.array.length)
+const uniqueParts = new Uint8Array(positions.count)
 const indices = new Uint32Array(positions.count)
 const originalVertices = new Uint32Array(positions.count)
 const vertices = new Map()
@@ -74,6 +75,7 @@ let removedShadeFragments = 0
 let removedRimTabs = 0
 let preservedBaseTriangles = 0
 let preservedShadeShellTriangles = 0
+let baseTrianglesCrossingSplit = 0
 const retainedFaces = []
 const faceComponents = []
 const connectedVertices = new Map()
@@ -153,18 +155,22 @@ for (let face = 0; face < retainedFaces.length; face++) {
     continue
   }
   const vertex = retainedFaces[face]
+  const lampPart = Number(component.minHeight >= 1.5999)
+  const heights = [0, 1, 2].map((corner) => positions.getY(vertex + corner))
+  if (lampPart === 0 && Math.min(...heights) < 1.55 && Math.max(...heights) >= 1.55) baseTrianglesCrossingSplit++
   if (component.minHeight < 1.5999) preservedBaseTriangles++
   else preservedShadeShellTriangles++
   for (let corner = 0; corner < 3; corner++) {
     const original = vertex + corner
     const offset = original * 3
-    const key = `${positionBits[offset]},${positionBits[offset + 1]},${positionBits[offset + 2]},${normalBits[offset]},${normalBits[offset + 1]},${normalBits[offset + 2]}`
+    const key = `${positionBits[offset]},${positionBits[offset + 1]},${positionBits[offset + 2]},${normalBits[offset]},${normalBits[offset + 1]},${normalBits[offset + 2]},${lampPart}`
     let retained = vertices.get(key)
     if (retained === undefined) {
       retained = vertexCount++
       vertices.set(key, retained)
       uniquePositions.set(positions.array.subarray(offset, offset + 3), retained * 3)
       uniqueNormals.set(normals.array.subarray(offset, offset + 3), retained * 3)
+      uniqueParts[retained] = lampPart
     }
     indices[indexCount] = retained
     originalVertices[indexCount++] = original
@@ -180,9 +186,10 @@ const document = new Document()
 const buffer = document.createBuffer()
 const position = document.createAccessor('positions').setType(Accessor.Type.VEC3).setArray(uniquePositions.slice(0, vertexCount * 3)).setBuffer(buffer)
 const normal = document.createAccessor('normals').setType(Accessor.Type.VEC3).setArray(uniqueNormals.slice(0, vertexCount * 3)).setBuffer(buffer)
+const part = document.createAccessor('lamp parts').setType(Accessor.Type.SCALAR).setArray(uniqueParts.slice(0, vertexCount)).setBuffer(buffer)
 const index = document.createAccessor('indices').setType(Accessor.Type.SCALAR).setArray(indices.slice(0, indexCount)).setBuffer(buffer)
 const rim = rimGeometry(geometry)
-const primitive = document.createPrimitive().setAttribute('POSITION', position).setAttribute('NORMAL', normal).setIndices(index).setExtras({ kamanRim: rim })
+const primitive = document.createPrimitive().setAttribute('POSITION', position).setAttribute('NORMAL', normal).setAttribute('_LAMP_PART', part).setIndices(index).setExtras({ kamanRim: rim })
 const mesh = document.createMesh('Kaman').addPrimitive(primitive)
 const node = document.createNode('Kaman').setMesh(mesh)
 document.createScene('Kaman').addChild(node)
@@ -194,6 +201,7 @@ const decoded = await io.readBinary(optimized)
 const decodedPrimitive = decoded.getRoot().listMeshes()[0].listPrimitives()[0]
 const decodedPositions = decodedPrimitive.getAttribute('POSITION').getArray()
 const decodedNormals = decodedPrimitive.getAttribute('NORMAL').getArray()
+const decodedParts = decodedPrimitive.getAttribute('_LAMP_PART').getArray()
 const decodedIndices = decodedPrimitive.getIndices().getArray()
 const decodedPositionBits = new Uint32Array(decodedPositions.buffer, decodedPositions.byteOffset, decodedPositions.length)
 const decodedNormalBits = new Uint32Array(decodedNormals.buffer, decodedNormals.byteOffset, decodedNormals.length)
@@ -201,10 +209,13 @@ assert.deepEqual(decodedPrimitive.getExtras().kamanRim, rim)
 assert.equal(decodedIndices.length, indexCount)
 assert.deepEqual(decodedPositions, position.getArray())
 assert.deepEqual(decodedNormals, normal.getArray())
+assert.deepEqual(decodedParts, part.getArray())
 for (let index = 0; index < indexCount; index += 3) {
   let rotation = 0
   while (rotation < 3 && [0, 1, 2].some((corner) => indices[index + (corner + rotation) % 3] !== decodedIndices[index + corner])) rotation++
   assert.ok(rotation < 3)
+  const lampPart = decodedParts[decodedIndices[index]]
+  assert.ok([0, 1, 2].every((corner) => decodedParts[decodedIndices[index + corner]] === lampPart))
   for (let corner = 0; corner < 3; corner++) {
     const original = originalVertices[index + (corner + rotation) % 3] * 3
     const retained = decodedIndices[index + corner] * 3
@@ -216,4 +227,4 @@ for (let index = 0; index < indexCount; index += 3) {
 }
 const compressed = gzipSync(optimized, { level: 9 })
 await writeFile(new URL('../src/assets/lamp-optimized.bin', import.meta.url), compressed)
-console.log(JSON.stringify({ sourceBytes: source.byteLength, runtimeBytes: compressed.byteLength, decodedBytes: optimized.byteLength, originalVertices: positions.count, runtimeVertices: vertexCount, retainedTriangles: indexCount / 3, removedTriangles, removedShadeFragments, removedRimTabs, preservedBaseTriangles, preservedShadeShellTriangles, losslessVerified: true, preparationMs: Math.round(performance.now() - started) }))
+console.log(JSON.stringify({ sourceBytes: source.byteLength, runtimeBytes: compressed.byteLength, decodedBytes: optimized.byteLength, originalVertices: positions.count, runtimeVertices: vertexCount, retainedTriangles: indexCount / 3, removedTriangles, removedShadeFragments, removedRimTabs, preservedBaseTriangles, preservedShadeShellTriangles, baseTrianglesCrossingSplit, losslessVerified: true, preparationMs: Math.round(performance.now() - started) }))

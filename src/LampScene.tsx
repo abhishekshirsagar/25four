@@ -260,16 +260,18 @@ function createPrintMaterial() {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLampPosition;\nuniform float baseHeight;\nuniform float shadeScale;\nuniform float shadeOffsetY;')
+      .replace('#include <common>', '#include <common>\nattribute float _lamp_part;\nvarying float vLampPart;\nvarying vec3 vLampPosition;\nuniform float baseHeight;\nuniform float shadeScale;\nuniform float shadeOffsetY;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vLampPosition = position;
-        if (position.y < ${shadeStart}) {
+        vLampPart = _lamp_part;
+        if (_lamp_part < 0.5) {
           transformed /= shadeScale;
           transformed.y += (baseHeight - shadeOffsetY) / shadeScale;
         }`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vLampPosition;
+        varying float vLampPart;
         uniform float printHeight;
         uniform float printReveal;
         uniform float baseReveal;
@@ -281,13 +283,13 @@ function createPrintMaterial() {
         uniform vec3 lampShade;
         uniform vec3 lampWarm;`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        if (vLampPosition.y >= ${shadeStart}) {
+        if (vLampPart >= 0.5) {
           if (baseReveal < 0.999 && vLampPosition.y < ${internalColumnTop} && length(vLampPosition.xz) < ${internalColumnRadius}) discard;
           if (printReveal < 0.001 || vLampPosition.y > printHeight) discard;
         } else {
           if (baseReveal <= 0.0 || vLampPosition.y + baseHeight >= ${shadeStart} * shadeScale + shadeOffsetY) discard;
         }
-        float shadeMask = smoothstep(${shadeStart - 0.025}, ${shadeStart + 0.025}, vLampPosition.y);
+        float shadeMask = vLampPart;
         float layerWave = 0.5 + 0.5 * cos(vLampPosition.y * 523.5988);
         float layerTint = mix(0.974, 1.0, layerWave);
         float printEdge = (1.0 - smoothstep(0.002, 0.022, printHeight - vLampPosition.y))
@@ -310,7 +312,7 @@ function createPrintMaterial() {
         outgoingLight = mix(outgoingLight, glowingSurface, lampLight * shadeMask);
         #include <opaque_fragment>`)
   }
-  material.customProgramCacheKey = () => '25four-assembly-v13'
+  material.customProgramCacheKey = () => '25four-assembly-v14'
 
   const depthMaterial = new THREE.MeshDepthMaterial({
     depthPacking: THREE.RGBADepthPacking,
@@ -324,25 +326,26 @@ function createPrintMaterial() {
     shader.uniforms.shadeScale = uniforms.shadeScale
     shader.uniforms.shadeOffsetY = uniforms.shadeOffsetY
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vPrintY;\nvarying float vPrintRadius;\nuniform float baseHeight;\nuniform float shadeScale;\nuniform float shadeOffsetY;')
+      .replace('#include <common>', '#include <common>\nattribute float _lamp_part;\nvarying float vLampPart;\nvarying float vPrintY;\nvarying float vPrintRadius;\nuniform float baseHeight;\nuniform float shadeScale;\nuniform float shadeOffsetY;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vPrintY = position.y;
         vPrintRadius = length(position.xz);
-        if (position.y < ${shadeStart}) {
+        vLampPart = _lamp_part;
+        if (_lamp_part < 0.5) {
           transformed /= shadeScale;
           transformed.y += (baseHeight - shadeOffsetY) / shadeScale;
         }`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vPrintY;\nvarying float vPrintRadius;\nuniform float printHeight;\nuniform float printReveal;\nuniform float baseReveal;\nuniform float baseHeight;\nuniform float shadeScale;\nuniform float shadeOffsetY;')
+      .replace('#include <common>', '#include <common>\nvarying float vLampPart;\nvarying float vPrintY;\nvarying float vPrintRadius;\nuniform float printHeight;\nuniform float printReveal;\nuniform float baseReveal;\nuniform float baseHeight;\nuniform float shadeScale;\nuniform float shadeOffsetY;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-        if (vPrintY >= ${shadeStart}) {
+        if (vLampPart >= 0.5) {
           if (baseReveal < 0.999 && vPrintY < ${internalColumnTop} && vPrintRadius < ${internalColumnRadius}) discard;
           if (printReveal < 0.001 || vPrintY > printHeight) discard;
         } else {
           if (baseReveal <= 0.0 || vPrintY + baseHeight >= ${shadeStart} * shadeScale + shadeOffsetY) discard;
         }`)
   }
-  depthMaterial.customProgramCacheKey = () => '25four-assembly-depth-v11'
+  depthMaterial.customProgramCacheKey = () => '25four-assembly-depth-v12'
   return { material, depthMaterial, uniforms }
 }
 
