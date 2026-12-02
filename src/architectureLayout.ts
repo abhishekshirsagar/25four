@@ -29,12 +29,16 @@ export function architectureLayout(width: number, height: number, headingTop?: n
   return { drawingWidth, ledgeOverhang, top, arcadeHeight, bandHeight, roofBase, roofWidth, fitScale, fitOffset }
 }
 
+export function mobileOpeningWidth(width: number, height: number) {
+  return Math.max(width * 2.16, height * 0.99)
+}
+
 export function centralWindowLayout(width: number, height: number) {
   const layout = architectureLayout(width, height)
   const windowWidth = layout.roofWidth * 0.216
   const windowHeight = layout.top - layout.roofBase - 49
   const windowTop = layout.roofBase + 23
-  const openingWidth = width <= 650 ? Math.max(width * 2.4, height * 1.1 * windowWidth / windowHeight) : Math.min(width - 48, 960) + 100
+  const openingWidth = width <= 650 ? mobileOpeningWidth(width, height) : Math.min(width - 48, 960) + 100
   const closeZoom = openingWidth / windowWidth
   return { windowWidth, windowHeight, windowTop, closeZoom, closeCenter: height * 0.18 + windowHeight * closeZoom / 2 }
 }

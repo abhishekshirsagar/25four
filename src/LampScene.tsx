@@ -18,7 +18,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import lampUrl from './assets/lamp-optimized.bin?url'
 import ArchitectureArches, { vectorLineWidth } from './ArchitectureArches'
-import { archCurlEnd, archCurlStart, vectorTiltEnd } from './architectureLayout'
+import { archCurlEnd, archCurlStart, mobileOpeningWidth, vectorTiltEnd } from './architectureLayout'
 import { createEditionTheme } from './editionTheme'
 
 export type LampSceneProps = {
@@ -623,7 +623,9 @@ function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, baseInk =
       pose.right.setFromMatrixColumn(state.camera.matrixWorld, 0)
       pose.measure.copy(pose.center).add(pose.right).project(state.camera)
       const pixelsPerUnit = Math.abs(pose.measure.x - pose.projected.x) * state.size.width / 2
-      const startWidth = Math.max(window.innerWidth * (state.size.width <= 650 ? 2.4 : 1.05), state.size.height * 1.10)
+      const startWidth = state.size.width <= 650
+        ? mobileOpeningWidth(window.innerWidth, state.size.height)
+        : Math.max(window.innerWidth * 1.05, state.size.height * 1.10)
       const startHorizontal = 0.5
       const startVertical = 0.18 + startWidth / state.size.height / 2
       const startScale = startWidth / (4 * pixelsPerUnit)

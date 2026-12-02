@@ -100,7 +100,7 @@ const kamanEditions: KamanEdition[] = [
 ]
 
 const chapters = [
-  { label: 'MAKING', title: <>Old arches.<br />New ways.</>, body: 'Named after Rajasthani arches, the lamp brings four identical forms together around one centre. The lamp is 3D printed in PLA, a contemporary process for an architectural form.' },
+  { label: 'MAKING', title: <>Old arches.<br />New ways.</>, body: 'Named after Rajasthani arches, Kaman brings four identical forms together around one centre. The lamp is 3D printed in PLA, a contemporary process for an architectural form.' },
   { label: 'VIBE', title: null, body: kamanEditions[0].body },
 ]
 
@@ -477,8 +477,8 @@ function App() {
                 <div className="hero-lockup">
                   <p className="hero-poem"><span>Rooted in Rajasthan.</span><span>Arches. Finery. Warmth.</span></p>
                   <h1 className="product-title" id="product-title">KAMAN</h1>
+                  <div className="landing-bottom"><a className="discover-link" href="#making" title="Discover Kaman" aria-label="Discover Kaman" onClick={(event) => { event.preventDefault(); goToChapter(0) }}><ArrowDown size={22} /></a></div>
                 </div>
-                <div className="landing-bottom"><a className="discover-link" href="#making" title="Discover Kaman" aria-label="Discover Kaman" onClick={(event) => { event.preventDefault(); goToChapter(0) }}><ArrowDown size={22} /></a></div>
               </div>
             </section>
             <div className="edition-map-backdrop" ref={setMapArtworkLayer} aria-hidden={!showLampControls || returningToMaking} inert={!showLampControls || returningToMaking} />
