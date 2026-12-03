@@ -67,6 +67,7 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
     backdrop.dataset.erasing = 'false'
     if (selectedMarker.current) selectedMarker.current.dataset.arrived = 'false'
     if (!visible) {
+      focus.dataset.markers = 'false'
       if (!leaving) return
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
         backdrop.dataset.erasing = 'done'
@@ -78,6 +79,7 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
       })
       return () => { cancelled = true }
     }
+    if (entering) focus.dataset.markers = 'false'
     focus.dataset.drawing = String(entering)
     const fitMap = () => {
       if (cancelled) return
@@ -120,6 +122,10 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
         mapLeft += 20
         mapTop += 20
       }
+      if (selected.id === 'kota') {
+        mapLeft += 20
+        mapTop += 20
+      }
       const layout = [mapLeft, mapTop, scale].map((value) => value.toFixed(3)).join(':')
       if (layout === fittedLayout) return
       fittedLayout = layout
@@ -153,6 +159,7 @@ export default function EditionMap({ editions, visible, selected, onSelect, artw
         if (!cancelled && currentRevision === revision) {
           focus.dataset.drawing = 'false'
           focus.dataset.arrived = 'true'
+          focus.dataset.markers = 'true'
           if (foreground) foreground.dataset.arrived = 'true'
         }
       })
