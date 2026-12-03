@@ -219,7 +219,7 @@ The 3D scene is lazy-loaded separately. Models, fonts, and graphic motifs are lo
 ## Hosting
 
 Live site: https://25four.com (GitHub Pages custom domain; `www.25four.com`
-redirects to it). The old https://abhishekshirsagar.github.io/25four/ address
+redirects to it). The old https://jangid-vaibhav.github.io/25four/ address
 redirects to the custom domain once it is set in the repository's Pages settings.
 
 The architecture experiment and browser title "Kaman Bagru | 25.four" are local

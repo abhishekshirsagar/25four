@@ -24,7 +24,7 @@ below: **DNS only** (grey cloud), so GitHub can issue the HTTPS certificate.
 | AAAA  | `@`   | `2606:50c0:8001::153`        |
 | AAAA  | `@`   | `2606:50c0:8002::153`        |
 | AAAA  | `@`   | `2606:50c0:8003::153`        |
-| CNAME | `www` | `abhishekshirsagar.github.io`|
+| CNAME | `www` | `jangid-vaibhav.github.io`   |
 
 ## GitHub Pages setting
 
