@@ -1,6 +1,6 @@
 .experience { position: relative; height: 430svh; }
 .experience[data-guided='true'] { touch-action: pan-x pinch-zoom; }
-.experience-sticky { --product-heading-top: 63svh; --product-copy-top: 80svh; position: sticky; top: 0; height: 100svh; min-height: 0; overflow: hidden; isolation: isolate; background: #fff; will-change: transform; }
+.experience-sticky { --product-heading-top: 63svh; --product-copy-top: 80svh; position: sticky; top: 0; height: 100svh; min-height: 0; overflow: hidden; isolation: isolate; will-change: transform; }
 .landing { position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; }
 .landing a { pointer-events: auto; }
 .hero-graphic { position: absolute; top: 18%; left: 50%; width: min(calc(100vw + 52px), 1060px); aspect-ratio: 1; background: url('/kaman-hero-solid.svg') center / contain no-repeat; transform: translateX(-50%); }
