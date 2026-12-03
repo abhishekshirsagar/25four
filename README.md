@@ -218,7 +218,9 @@ The 3D scene is lazy-loaded separately. Models, fonts, and graphic motifs are lo
 
 ## Hosting
 
-Public preview: https://abhishekshirsagar.github.io/25four/
+Live site: https://25four.com (GitHub Pages custom domain; `www.25four.com`
+redirects to it). The old https://abhishekshirsagar.github.io/25four/ address
+redirects to the custom domain once it is set in the repository's Pages settings.
 
 The architecture experiment and browser title "Kaman Bagru | 25.four" are local
 only. The hosted preview remains the last published version. Do not push or
@@ -227,8 +229,9 @@ using the existing vector's unchanged arch curves; the stock reference artwork
 is not embedded or reproduced.
 
 The repository and preview are public. Pushes to `main` build and deploy through
-[GitHub Actions](.github/workflows/pages.yml). The workflow sets
-`VITE_BASE_PATH=/25four/`; local development keeps the default `/` base path.
+[GitHub Actions](.github/workflows/pages.yml). The workflow builds
+with `VITE_BASE_PATH=/` because the site is served from the root of
+25four.com. Domain and DNS setup is described in [DOMAIN.md](DOMAIN.md).
 
 ## Light Sources
 
