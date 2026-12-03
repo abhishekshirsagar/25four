@@ -1,6 +1,6 @@
 .experience { position: relative; height: 430svh; }
 .experience[data-guided='true'] { touch-action: pan-x pinch-zoom; }
-.experience-sticky { --product-heading-top: 63svh; --product-copy-top: 80svh; position: sticky; top: 0; --bar-overlap: max(140px, calc(100lvh - 100svh)); height: 100svh; min-height: 0; overflow-x: clip; overflow-y: visible; clip-path: inset(0); isolation: isolate; background: #fff; will-change: transform; }
+.experience-sticky { --product-heading-top: 63svh; --product-copy-top: 80svh; position: sticky; top: 0; --bar-overlap: max(0px, calc(100lvh - 100svh)); height: 100svh; min-height: 0; overflow-x: clip; overflow-y: visible; clip-path: inset(0); isolation: isolate; background: #fff; will-change: transform; }
 .landing { position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; }
 .landing a { pointer-events: auto; }
 /* iOS Safari: let the opening scene run on under the floating toolbar */
