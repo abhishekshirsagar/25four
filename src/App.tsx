@@ -17,7 +17,7 @@ const archGatherTransitionMs = 929
 const archCurlTransitionMs = movingArchTransitionMs - archGatherTransitionMs
 const architectureGatherSpeed = architectureTransitionMs * (archCurlStart - 0.093) / (0.125 - scrollCheckpoints[1]) / archGatherTransitionMs
 const rimMorphTransitionMs = 80
-const detailsTransitionMs = 650
+const detailsTransitionMs = 900
 const toggleGrowMs = 180
 const toggleOnDelayMs = 40
 const toggleSwitchMs = 120
@@ -299,14 +299,6 @@ function App() {
       const vectorDuration = curlDuration + profileDuration
       const remainingDuration = vectorTravel ? regularDuration * (target - vectorTarget) / (target - start) : regularDuration
       const duration = architectureDuration + vectorDuration + remainingDuration
-      if (detailsTravel) {
-        window.scrollTo({ top: target, behavior: 'smooth' })
-        motionTimer = window.setTimeout(() => {
-          moving = false
-          finishedAt = performance.now()
-        }, detailsTransitionMs)
-        return
-      }
       const easeTravel = openingTravel ? easeOpening : printingTravel ? easePrinting : (value: number) => value * value * (3 - 2 * value)
       const reverse = target < start
       const reverseArches = reverse && !openingTravel && startProgress > 0.093 && targetProgress < archCurlEnd
@@ -364,8 +356,15 @@ function App() {
       const next = Math.max(0, Math.min(1, (scrollY - section.origin) / section.span))
       updateProgress(next)
     }
+    let lastScroll = scrollY
     const schedule = () => {
+      const previous = lastScroll
+      lastScroll = scrollY
       if (moving) return
+      // Scrolling back up out of the specifications: stop at the lamp instead of letting momentum run on to the top.
+      const positions = bounds().positions
+      const details = positions[positions.length - 1]
+      if (previous >= details - 2 && scrollY < details - 2) { animateTo(positions[positions.length - 2]); return }
       if (!frame) frame = requestAnimationFrame(measure)
       clearTimeout(settleTimer)
       settleTimer = window.setTimeout(() => {
