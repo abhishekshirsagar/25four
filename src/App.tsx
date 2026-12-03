@@ -164,14 +164,6 @@ function App() {
   const showLampControls = progress >= 0.9
   const lightOn = progress >= 0.9 && lampEnabled
   const complete = progress >= 0.9 || (reducedMotion && entrance >= 1)
-  const opening = entrance < 0.99
-  useEffect(() => {
-    // iOS 26 Safari won't draw the sticky hero under its floating bottom bar and fills that strip
-    // with the body colour instead, so match the body to the hero while the opening view is up.
-    const theme = createEditionTheme(selectedEdition.color)
-    document.body.style.backgroundColor = opening ? (theme.ink === '#02144c' ? '#061449' : theme.inset) : ''
-    return () => { document.body.style.backgroundColor = '' }
-  }, [opening, selectedEdition.color])
   const centered = entrance >= 0.65
   const nextSectionLabel = showLampControls ? 'View specifications' : 'Continue to warm light'
 
