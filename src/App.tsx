@@ -169,10 +169,8 @@ function App() {
     // iOS 26 Safari won't draw the sticky hero under its floating bottom bar and fills that strip
     // with the body colour instead, so match the body to the hero while the opening view is up.
     const theme = createEditionTheme(selectedEdition.color)
-    const color = opening ? (theme.ink === '#02144c' ? '#061449' : theme.inset) : ''
-    const sticky = story.current?.querySelector<HTMLElement>('.experience-sticky')
-    for (const element of [document.documentElement, document.body, sticky]) element?.style.setProperty('background-color', color)
-    return () => { for (const element of [document.documentElement, document.body, sticky]) element?.style.removeProperty('background-color') }
+    document.body.style.backgroundColor = opening ? (theme.ink === '#02144c' ? '#061449' : theme.inset) : ''
+    return () => { document.body.style.backgroundColor = '' }
   }, [opening, selectedEdition.color])
   const centered = entrance >= 0.65
   const nextSectionLabel = showLampControls ? 'View specifications' : 'Continue to warm light'
