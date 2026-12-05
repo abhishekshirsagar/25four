@@ -658,7 +658,7 @@ function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, baseInk =
       const handoff = !shadersReady ? 0 : reducedMotion ? Number(entrance >= 1) : THREE.MathUtils.smoothstep(reveal.shade, 0.006, 0.06)
       graphic.graphicEntrance.value = entrance
       const opening = !reducedMotion && progress < 0.075
-      graphic.graphicFill.value = state.size.width <= 650 && entrance < 0.92 ? 0 : opening ? 1 - THREE.MathUtils.smootherstep(entrance, 0.68, 0.88) : 1 - THREE.MathUtils.smoothstep(entrance, 0.48, 0.94)
+      graphic.graphicFill.value = opening ? 1 - THREE.MathUtils.smootherstep(entrance, 0.68, 0.88) : 1 - THREE.MathUtils.smoothstep(entrance, 0.48, 0.94)
       graphic.graphicTilt.value = profileTilt
       const architectureHandoff = Number(progress >= archCurlEnd)
       graphic.graphicOpacity.value = (1 - handoff) * architectureHandoff

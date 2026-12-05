@@ -5,7 +5,7 @@ import EditionMap from './EditionMap'
 import type { KamanEdition } from './EditionMap'
 import { createEditionTheme } from './editionTheme'
 import './product.css'
-import { archCurlEnd, archCurlStart, architectureDetailOpacity, architectureLayout, centralWindowLayout, centralWindowPattern, vectorArchPath, vectorTiltEnd } from './architectureLayout'
+import { archCurlEnd, archCurlStart, architectureDetailOpacity, centralWindowLayout, centralWindowPattern, vectorArchPath, vectorTiltEnd } from './architectureLayout'
 
 const LampScene = lazy(() => import('./LampScene'))
 const scrollCheckpoints = [0, 0.075, 0.98]
@@ -108,45 +108,27 @@ function Wordmark({ onHome }: { onHome?: () => void }) {
   return <a className="wordmark" href="#home" onClick={(event) => { if (onHome) { event.preventDefault(); onHome() } }} aria-label="25.four home"><i className="wordmark-symbol" aria-hidden="true"><img src={`${assetBase}studio-mark.svg`} alt="" /></i><span>25.<b>four</b></span></a>
 }
 
-const HeroArtwork = memo(function HeroArtwork({ ready, entrance, color }: { ready: boolean; entrance: number; color: string }) {
-  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, layoutHeight: window.innerHeight, coverHeight: window.innerHeight, paintHeight: window.innerHeight, headingTop: undefined as number | undefined }))
+const HeroArtwork = memo(function HeroArtwork({ ready, color }: { ready: boolean; color: string }) {
+  const [layoutHeight, setLayoutHeight] = useState(window.innerHeight)
+  const [coverHeight, setCoverHeight] = useState(window.innerHeight)
   useLayoutEffect(() => {
+    if (ready) return
     const measure = () => {
-      const artwork = document.querySelector<HTMLElement>('.opening-artwork')
-      const phone = window.innerWidth <= 650 && matchMedia('(pointer: coarse)').matches
-      artwork?.style.setProperty('--opening-device-height', phone ? `${window.screen.height}px` : '0px')
-      setViewport({
-        width: window.innerWidth,
-        layoutHeight: document.querySelector<HTMLElement>('.story-presentation')?.offsetHeight ?? window.innerHeight,
-        coverHeight: document.querySelector<HTMLElement>('.experience-sticky')?.offsetHeight ?? window.innerHeight,
-        paintHeight: artwork?.offsetHeight ?? window.innerHeight,
-        headingTop: document.querySelector<HTMLElement>('.edition-identity')?.offsetTop,
-      })
+      setLayoutHeight(document.querySelector<HTMLElement>('.story-presentation')?.offsetHeight ?? window.innerHeight)
+      setCoverHeight(document.querySelector<HTMLElement>('.experience-sticky')?.offsetHeight ?? window.innerHeight)
     }
     measure()
     addEventListener('resize', measure)
     return () => removeEventListener('resize', measure)
-  }, [])
-  useLayoutEffect(() => {
-    const artwork = document.querySelector<HTMLElement>('.opening-artwork')
-    if (!artwork) return
-    const offset = entrance < 0.92 && viewport.width <= 650 ? Math.max(0, -(artwork.parentElement?.getBoundingClientRect().top ?? 0)) : 0
-    artwork.style.setProperty('--opening-scroll-offset', `${offset}px`)
-  }, [entrance, viewport.width, viewport.paintHeight])
-  if (ready && (entrance >= 0.92 || viewport.width > 650)) return null
+  }, [ready])
+  if (ready) return null
   const theme = createEditionTheme(color)
-  const opening = centralWindowLayout(viewport.width, viewport.layoutHeight, viewport.coverHeight)
-  const layout = architectureLayout(viewport.width, viewport.layoutHeight, viewport.headingTop)
-  const travel = easeOpening(Math.max(0, Math.min(1, entrance)))
-  const zoom = opening.closeZoom + (layout.fitScale - opening.closeZoom) * travel
-  const top = viewport.layoutHeight * 0.18 + (opening.windowTop * layout.fitScale + layout.fitOffset - viewport.layoutHeight * 0.18) * travel
-  const opacity = 1 - easeOpening(Math.max(0, Math.min(1, (entrance - 0.68) / 0.24)))
-  const paintedHeight = Math.max(opening.windowHeight, (viewport.paintHeight - viewport.layoutHeight * 0.18) / opening.closeZoom)
-  const pattern = centralWindowPattern(opening.windowWidth, paintedHeight, opening.closeZoom)
+  const opening = centralWindowLayout(window.innerWidth, layoutHeight, coverHeight)
+  const pattern = centralWindowPattern(opening.windowWidth, opening.windowHeight, opening.closeZoom)
   const sourceHeight = pattern.sourceHeight
   const path = `${vectorArchPath}L1370.03 ${sourceHeight}L553.976 ${sourceHeight}Z`
   return (
-    <div className="hero-graphic" aria-hidden="true" style={{ top, width: opening.windowWidth * zoom, height: paintedHeight * zoom, opacity, aspectRatio: 'auto', background: 'none' }}>
+    <div className="hero-graphic" aria-hidden="true" style={{ width: opening.windowWidth * opening.closeZoom, height: opening.windowHeight * opening.closeZoom, aspectRatio: 'auto', background: 'none' }}>
       <svg className="hero-motifs" viewBox={`553.976 0 ${1370.03 - 553.976} ${sourceHeight}`} style={{ mask: 'none' }}>
         <defs>
           <clipPath id="window-pattern-clip"><path d={path} /></clipPath>
@@ -499,10 +481,10 @@ function App() {
       <a className="skip-link" href="#details">Skip to specifications</a>
       <main>
         <section className="experience" id="home" ref={story} data-guided={modelReady} aria-label={`Kaman, the ${selectedEdition.name} edition`}>
-          <div className="opening-artwork" aria-hidden="true"><HeroArtwork ready={modelReady} entrance={entrance} color={selectedEdition.color} /></div>
-          <div className="experience-sticky" data-chapter={activeChapter + 1} data-returning={returningToMaking} data-presentation={entrance.toFixed(4)} data-view={entrance >= 0.99 ? 'story' : 'opening'} data-opening-artwork={entrance === 0} data-complete={complete} data-centered={centered} data-lit={lightOn} data-editions={showLampControls} style={{ '--entrance': entrance } as CSSProperties}>
+          <div className="experience-sticky" data-chapter={activeChapter + 1} data-returning={returningToMaking} data-presentation={entrance.toFixed(4)} data-view={entrance >= 0.99 ? 'story' : 'opening'} data-complete={complete} data-centered={centered} data-lit={lightOn} data-editions={showLampControls} style={{ '--entrance': entrance } as CSSProperties}>
             <header className="site-header"><Wordmark onHome={restartPresentation} /><a className="header-link" href="#details">Shop now <ArrowUpRight size={18} /></a></header>
             <section className="landing" aria-labelledby="product-title" inert={entrance > 0.6} style={{ visibility: entrance < 1 ? 'visible' : 'hidden' }}>
+              <HeroArtwork ready={modelReady} color={selectedEdition.color} />
               <div className="hero-type" style={{ opacity: heroOpacity }}>
                 <div className="hero-lockup">
                   <p className="hero-poem"><span>Rooted in Rajasthan.</span><span>Arches. Finery. Warmth.</span></p>
