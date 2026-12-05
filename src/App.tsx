@@ -160,6 +160,7 @@ function App() {
     const root = document.documentElement
     root.style.setProperty('--theme-accent', theme.accent)
     root.style.setProperty('--theme-ink', theme.ink)
+    root.style.setProperty('--theme-inset', theme.inset)
     root.dataset.edition = selectedEdition.id
   }, [selectedEdition.color, selectedEdition.id])
   const [mapArtworkLayer, setMapArtworkLayer] = useState<HTMLDivElement | null>(null)

@@ -18,6 +18,7 @@
   --paper: #fff;
   --theme-accent: #02144c;
   --theme-ink: #02144c;
+  --theme-inset: #061b56;
   --ink: var(--theme-ink);
   --muted: color-mix(in srgb, var(--theme-ink) 60%, #626a81);
   --line: color-mix(in srgb, var(--theme-ink) 16%, #fff);
@@ -36,6 +37,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--ink); outline-o
 ::selection { background: var(--theme-ink); color: white; }
 h1, h2, p { margin: 0; }
 svg { flex-shrink: 0; }
+
+@media (max-width: 650px) and (hover: none) {
+  html:has(.experience-sticky[data-view='opening']),
+  html:has(.experience-sticky[data-view='opening']) body {
+    background-color: var(--theme-inset);
+  }
+  .experience, .site-footer { background-color: #fff; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
