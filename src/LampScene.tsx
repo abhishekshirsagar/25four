@@ -364,13 +364,14 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     const framingRatio = parseFloat(style.getPropertyValue('--lamp-framing-ratio'))
     const headerPadding = Math.max(0, -parseFloat(getComputedStyle(header, '::before').bottom) || 0)
     framing.current.layoutHeight = viewport.querySelector<HTMLElement>('.story-presentation')?.offsetHeight ?? size.height
+    Object.assign(camera.userData, { layoutCoverHeight: viewport.querySelector<HTMLElement>('.landing')?.offsetHeight ?? size.height })
     framing.current.top = header.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top + headerPadding + 16
     framing.current.bottom = framing.current.layoutHeight * framingRatio - gap - 44 - 8
     const identity = viewport.querySelector<HTMLElement>('.edition-identity')
     if (identity && size.width <= 650 && framing.current.layoutHeight < 550) {
       framing.current.bottom = Math.min(framing.current.bottom, identity.offsetTop - 50)
     }
-  }, [renderer, size.width, size.height])
+  }, [camera, renderer, size.width, size.height])
   useEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return
     const layoutHeight = framing.current.layoutHeight || size.height
@@ -633,8 +634,9 @@ function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, baseInk =
       pose.measure.copy(pose.center).add(pose.right).project(state.camera)
       const pixelsPerUnit = Math.abs(pose.measure.x - pose.projected.x) * state.size.width / 2
       const layoutHeight = state.camera instanceof THREE.PerspectiveCamera ? state.camera.view?.fullHeight ?? state.size.height : state.size.height
+      const coverHeight = typeof state.camera.userData.layoutCoverHeight === 'number' ? state.camera.userData.layoutCoverHeight : state.size.height
       const startWidth = state.size.width <= 650
-        ? mobileOpeningWidth(window.innerWidth, state.size.height)
+        ? mobileOpeningWidth(window.innerWidth, coverHeight)
         : Math.max(window.innerWidth * 1.05, layoutHeight * 1.10)
       const startHorizontal = 0.5
       const startVertical = (layoutHeight * 0.18 + startWidth / 2) / state.size.height

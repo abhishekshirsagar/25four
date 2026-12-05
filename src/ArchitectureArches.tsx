@@ -259,6 +259,7 @@ export default function ArchitectureArches({ svg, motif, vector, progress, entra
     }
     const { width: viewportWidth, height } = state.size
     const layoutHeight = state.camera instanceof THREE.PerspectiveCamera ? state.camera.view?.fullHeight ?? height : height
+    const coverHeight = typeof state.camera.userData.layoutCoverHeight === 'number' ? state.camera.userData.layoutCoverHeight : height
     const mobile = viewportWidth <= 650
     const facadeLineWidth = mobile ? mobileLineWidth : lineWidth
     measure.center.set(0, 1.6, 0).project(state.camera)
@@ -266,7 +267,7 @@ export default function ArchitectureArches({ svg, motif, vector, progress, entra
     measure.point.set(0, 1.6, 0).add(measure.right).project(state.camera)
     const pixelsPerUnit = Math.abs(measure.point.x - measure.center.x) * viewportWidth / 2
     const { drawingWidth: width, ledgeOverhang, top, arcadeHeight, bandHeight, roofBase, roofWidth, fitScale, fitOffset } = architectureLayout(viewportWidth, layoutHeight, headingTop.current)
-    const window = centralWindowLayout(viewportWidth, layoutHeight, height)
+    const window = centralWindowLayout(viewportWidth, layoutHeight, coverHeight)
     const pattern = centralWindowPattern(window.windowWidth, window.windowHeight, window.closeZoom)
     if (patternLayout.current !== pattern.key) {
       patternTexture.current?.dispose()

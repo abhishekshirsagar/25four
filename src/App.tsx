@@ -115,7 +115,7 @@ const HeroArtwork = memo(function HeroArtwork({ ready, color }: { ready: boolean
     if (ready) return
     const measure = () => {
       setLayoutHeight(document.querySelector<HTMLElement>('.story-presentation')?.offsetHeight ?? window.innerHeight)
-      setCoverHeight(document.querySelector<HTMLElement>('.experience-sticky')?.offsetHeight ?? window.innerHeight)
+      setCoverHeight(document.querySelector<HTMLElement>('.landing')?.offsetHeight ?? window.innerHeight)
     }
     measure()
     addEventListener('resize', measure)
@@ -170,6 +170,17 @@ function App() {
   const handleModelReady = useCallback(() => setModelReady(true), [])
   const checkpointNavigation = useRef<(top: number) => void>((top) => window.scrollTo({ top, behavior: 'instant' }))
   const story = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const section = story.current
+    if (!section) return
+    const measure = () => {
+      const phone = matchMedia('(max-width: 650px) and (pointer: coarse)').matches
+      section.style.setProperty('--scene-screen-height', phone ? `${window.screen.height}px` : '0px')
+    }
+    measure()
+    addEventListener('resize', measure)
+    return () => removeEventListener('resize', measure)
+  }, [])
   const entrance = reducedMotion ? Number(progress > 0.004) : Math.min(1, progress / scrollCheckpoints[1])
   const heroOpacity = Math.max(0, 1 - entrance / 0.3)
   const storyOpacity = Math.max(0, Math.min(1, (entrance - 0.93) / 0.07))
