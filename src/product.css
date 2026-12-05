@@ -1,5 +1,7 @@
 .experience { position: relative; height: 430svh; }
 .experience[data-guided='true'] { touch-action: pan-x pinch-zoom; }
+.opening-artwork { position: relative; height: 100lvh; margin-bottom: -100lvh; overflow: clip; pointer-events: none; }
+.experience[data-guided='false'] .model-stage { visibility: hidden; }
 .experience-sticky { --product-heading-top: 63svh; --product-copy-top: 80svh; position: sticky; top: 0; height: 100vh; height: 100lvh; min-height: 0; overflow: hidden; isolation: isolate; will-change: transform; }
 .landing { position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; }
 .landing a { pointer-events: auto; }
@@ -122,6 +124,7 @@
   .details-inner { padding-inline: 7.5%; gap: 7%; }
 }
 @media (max-width: 650px) {
+  .experience-sticky[data-opening-artwork='true'] .model-stage { visibility: hidden; }
   .details-section { min-height: 100svh; }
   .experience-sticky { --product-copy-top: min(74svh, calc(100svh - 160px)); --product-heading-top: calc(var(--product-copy-top) - 132px); min-height: 0; }
   .hero-graphic { top: 18svh; width: max(135vw, 61.875svh); transform: translateX(-50%); }
