@@ -349,21 +349,11 @@ function createPrintMaterial() {
   return { material, depthMaterial, uniforms }
 }
 
-// On iOS Safari the canvas runs below the visible screen, under the floating toolbar.
-// Framing is still worked out for the visible height, so the lamp sits where it always did.
-function stageHeight(renderer: THREE.WebGLRenderer, height: number) {
-  const stage = renderer.domElement.closest<HTMLElement>('.experience-sticky')
-  return stage && stage.clientHeight > 0 ? Math.min(height, stage.clientHeight) : height
-}
-
 function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progress' | 'reducedMotion'>) {
   const camera = useThree((state) => state.camera)
   const renderer = useThree((state) => state.gl)
   const size = useThree((state) => state.size)
-  const visibleHeight = stageHeight(renderer, size.height)
-  const stage = useRef(visibleHeight)
-  stage.current = visibleHeight
-  const framing = useRef({ top: 72, bottom: 500, point: new THREE.Vector3(), baseZoom: 1.28, baseOffset: 0, fittedZoom: 1.28, fittedOffset: 0 })
+  const framing = useRef({ top: 72, bottom: 500, layoutHeight: 0, point: new THREE.Vector3(), baseZoom: 1.28, baseOffset: 0, fittedZoom: 1.28, fittedOffset: 0 })
   useLayoutEffect(() => {
     const viewport = renderer.domElement.closest('.experience-sticky')
     const narrative = viewport?.querySelector('.narrative')
@@ -373,25 +363,30 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     const gap = parseFloat(style.getPropertyValue('--lamp-framing-gap'))
     const framingRatio = parseFloat(style.getPropertyValue('--lamp-framing-ratio'))
     const headerPadding = Math.max(0, -parseFloat(getComputedStyle(header, '::before').bottom) || 0)
+    framing.current.layoutHeight = viewport.querySelector<HTMLElement>('.story-presentation')?.offsetHeight ?? size.height
     framing.current.top = header.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top + headerPadding + 16
-    framing.current.bottom = visibleHeight * framingRatio - gap - 44 - 8
-  }, [renderer, size.width, size.height, visibleHeight])
+    framing.current.bottom = framing.current.layoutHeight * framingRatio - gap - 44 - 8
+    const identity = viewport.querySelector<HTMLElement>('.edition-identity')
+    if (identity && size.width <= 650 && framing.current.layoutHeight < 550) {
+      framing.current.bottom = Math.min(framing.current.bottom, identity.offsetTop - 50)
+    }
+  }, [renderer, size.width, size.height])
   useEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return
+    const layoutHeight = framing.current.layoutHeight || size.height
     const mobile = size.width <= 650
-    const aspect = Math.min(size.width, 960) * (mobile ? 0.92 : 0.56) / Math.max(1, visibleHeight * (mobile ? 0.44 : 0.77))
+    const aspect = Math.min(size.width, 960) * (mobile ? 0.92 : 0.56) / Math.max(1, layoutHeight * (mobile ? 0.44 : 0.77))
     const halfFov = THREE.MathUtils.degToRad(camera.fov / 2)
     const distance = Math.max(3.6, 4.5 / aspect) / (2 * Math.tan(halfFov)) * 1.12 / (mobile ? 0.44 : 0.77)
     camera.position.set(distance * 0.23, 1.5 + distance * 0.18, distance * 0.957)
     camera.lookAt(0, 1.5, 0)
     camera.updateMatrixWorld()
-    camera.aspect = size.width / visibleHeight
-    const compact = mobile && visibleHeight <= 700
-    const desktopOffset = !mobile && visibleHeight <= 900 ? 0.06 : 0
+    const compact = mobile && layoutHeight <= 700
+    const desktopOffset = !mobile && layoutHeight <= 900 ? 0.06 : 0
     const baseZoom = compact ? 1.05 : mobile ? 1.15 : 1.28
-    const baseOffset = visibleHeight * ((compact ? 0.15 : 0.10) + desktopOffset)
+    const baseOffset = layoutHeight * ((compact ? 0.15 : 0.10) + desktopOffset)
     Object.assign(camera, { zoom: baseZoom })
-    camera.setViewOffset(size.width, visibleHeight, 0, baseOffset, size.width, size.height)
+    camera.setViewOffset(size.width, layoutHeight, 0, baseOffset, size.width, size.height)
     let left = Infinity
     let right = -Infinity
     let top = Infinity
@@ -412,7 +407,7 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     }
     const fittedRadius = Math.max(size.width / 2 - left, right - size.width / 2)
     const scale = Math.min(1, (size.width - 32) / (2 * fittedRadius), Math.max(1, fit.bottom - fit.top - 8) / (bottom - top))
-    const center = visibleHeight / 2 - baseOffset
+    const center = layoutHeight / 2 - baseOffset
     const fittedBottom = center + (bottom - center) * scale
     fit.baseZoom = baseZoom
     fit.baseOffset = baseOffset
@@ -432,7 +427,7 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
       const assembly = assemblyMotion(phase, reducedMotion).base
       Object.assign(camera, { zoom: printMotion(phase, reducedMotion).zoom * THREE.MathUtils.lerp(baseZoom, fit.fittedZoom, assembly) })
       const offset = THREE.MathUtils.lerp(baseOffset, fit.fittedOffset, assembly)
-      camera.setViewOffset(size.width, visibleHeight, 0, offset, size.width, size.height)
+      camera.setViewOffset(size.width, layoutHeight, 0, offset, size.width, size.height)
       const shade = shadePose(phase, reducedMotion, size.width)
       const reveal = formation(phase, reducedMotion)
       const printHeight = THREE.MathUtils.lerp(shadeRimHeight, modelHeight, reveal.shade)
@@ -456,12 +451,12 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     }
     const horizontalRadius = Math.max(size.width / 2 - left, right - size.width / 2)
     const safetyScale = Math.min(1, (size.width - 32) / (2 * horizontalRadius), Math.max(1, fit.bottom - fit.top - 8) / (bottom - top))
-    const scaledTop = visibleHeight / 2 + (top - visibleHeight / 2) * safetyScale
-    const scaledBottom = visibleHeight / 2 + (bottom - visibleHeight / 2) * safetyScale
+    const scaledTop = layoutHeight / 2 + (top - layoutHeight / 2) * safetyScale
+    const scaledBottom = layoutHeight / 2 + (bottom - layoutHeight / 2) * safetyScale
     const shift = Math.max(0, fit.top + 4 - scaledTop) - Math.max(0, scaledBottom - fit.bottom + 4)
     fit.baseZoom *= safetyScale
     fit.baseOffset = baseOffset * safetyScale - shift
-  }, [camera, renderer, size.width, size.height, visibleHeight, reducedMotion])
+  }, [camera, renderer, size.width, size.height, reducedMotion])
   useFrame((state) => {
     const activeCamera = state.camera
     if (!(activeCamera instanceof THREE.PerspectiveCamera)) return
@@ -469,11 +464,12 @@ function StudioCamera({ progress, reducedMotion }: Pick<LampSceneProps, 'progres
     const assembly = reducedMotion ? Number(progress >= 0.9) : assemblyMotion(progress, false).base
     const zoom = printMotion(progress, reducedMotion).zoom * THREE.MathUtils.lerp(fit.baseZoom, fit.fittedZoom, assembly)
     const offset = THREE.MathUtils.lerp(fit.baseOffset, fit.fittedOffset, assembly)
-    const aspect = state.size.width / stage.current
-    if (activeCamera.zoom !== zoom || activeCamera.view?.offsetY !== offset || activeCamera.aspect !== aspect || activeCamera.view?.fullHeight !== stage.current) {
+        const layoutHeight = fit.layoutHeight || state.size.height
+        const aspect = state.size.width / layoutHeight
+        if (activeCamera.zoom !== zoom || activeCamera.view?.offsetY !== offset || activeCamera.aspect !== aspect || activeCamera.view?.fullHeight !== layoutHeight) {
       activeCamera.zoom = zoom
       activeCamera.aspect = aspect
-      activeCamera.setViewOffset(state.size.width, stage.current, 0, offset, state.size.width, state.size.height)
+      activeCamera.setViewOffset(state.size.width, layoutHeight, 0, offset, state.size.width, state.size.height)
     }
   }, -2)
   return null
@@ -564,10 +560,6 @@ function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, baseInk =
   const theme = createEditionTheme(baseInk)
   const getScene = useThree((state) => state.get)
   const invalidate = useThree((state) => state.invalidate)
-  const renderer = useThree((state) => state.gl)
-  const canvasHeight = useThree((state) => state.size.height)
-  const visibleHeight = useRef(canvasHeight)
-  visibleHeight.current = stageHeight(renderer, canvasHeight)
   const source = useLoader(LampLoader, lampUrl)
   const svg = useLoader(SVGLoader, `${assetBase}kaman-hero-solid.svg`)
   const motif = useLoader(THREE.TextureLoader, `${assetBase}kaman-motif-white.svg`)
@@ -640,15 +632,16 @@ function PrintedLamp({ progress, entrance = 1, lightOn, reducedMotion, baseInk =
       pose.right.setFromMatrixColumn(state.camera.matrixWorld, 0)
       pose.measure.copy(pose.center).add(pose.right).project(state.camera)
       const pixelsPerUnit = Math.abs(pose.measure.x - pose.projected.x) * state.size.width / 2
+      const layoutHeight = state.camera instanceof THREE.PerspectiveCamera ? state.camera.view?.fullHeight ?? state.size.height : state.size.height
       const startWidth = state.size.width <= 650
-        ? mobileOpeningWidth(window.innerWidth, visibleHeight.current)
-        : Math.max(window.innerWidth * 1.05, visibleHeight.current * 1.10)
+        ? mobileOpeningWidth(window.innerWidth, state.size.height)
+        : Math.max(window.innerWidth * 1.05, layoutHeight * 1.10)
       const startHorizontal = 0.5
-      const startVertical = (0.18 + startWidth / visibleHeight.current / 2) * visibleHeight.current / state.size.height
+      const startVertical = (layoutHeight * 0.18 + startWidth / 2) / state.size.height
       const startScale = startWidth / (4 * pixelsPerUnit)
       pose.offset.set(startHorizontal * 2 - 1, 1 - startVertical * 2, pose.projected.z).unproject(state.camera).sub(pose.center)
       outline.current.position.copy(pose.center).addScaledVector(pose.offset, 1 - entrance)
-      const flatWidth = Math.min(window.innerWidth * 0.78, 610, visibleHeight.current * 0.74)
+      const flatWidth = Math.min(window.innerWidth * 0.78, 610, layoutHeight * 0.74)
       const flatScale = flatWidth / (4 * pixelsPerUnit)
       const scale = THREE.MathUtils.lerp(startScale, THREE.MathUtils.lerp(flatScale, 1, tilt), entrance)
       outline.current.scale.setScalar(scale)

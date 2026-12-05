@@ -109,14 +109,26 @@ function Wordmark({ onHome }: { onHome?: () => void }) {
 }
 
 const HeroArtwork = memo(function HeroArtwork({ ready, color }: { ready: boolean; color: string }) {
+  const [layoutHeight, setLayoutHeight] = useState(window.innerHeight)
+  const [coverHeight, setCoverHeight] = useState(window.innerHeight)
+  useLayoutEffect(() => {
+    if (ready) return
+    const measure = () => {
+      setLayoutHeight(document.querySelector<HTMLElement>('.story-presentation')?.offsetHeight ?? window.innerHeight)
+      setCoverHeight(document.querySelector<HTMLElement>('.experience-sticky')?.offsetHeight ?? window.innerHeight)
+    }
+    measure()
+    addEventListener('resize', measure)
+    return () => removeEventListener('resize', measure)
+  }, [ready])
   if (ready) return null
   const theme = createEditionTheme(color)
-  const opening = centralWindowLayout(window.innerWidth, window.innerHeight)
+  const opening = centralWindowLayout(window.innerWidth, layoutHeight, coverHeight)
   const pattern = centralWindowPattern(opening.windowWidth, opening.windowHeight, opening.closeZoom)
   const sourceHeight = pattern.sourceHeight
   const path = `${vectorArchPath}L1370.03 ${sourceHeight}L553.976 ${sourceHeight}Z`
   return (
-    <div className="hero-graphic" aria-hidden="true" style={{ visibility: ready ? 'hidden' : 'visible', top: '18%', width: opening.windowWidth * opening.closeZoom, height: opening.windowHeight * opening.closeZoom, aspectRatio: 'auto', background: 'none' }}>
+    <div className="hero-graphic" aria-hidden="true" style={{ visibility: ready ? 'hidden' : 'visible', width: opening.windowWidth * opening.closeZoom, height: opening.windowHeight * opening.closeZoom, aspectRatio: 'auto', background: 'none' }}>
       <svg className="hero-motifs" viewBox={`553.976 0 ${1370.03 - 553.976} ${sourceHeight}`} style={{ mask: 'none' }}>
         <defs>
           <clipPath id="window-pattern-clip"><path d={path} /></clipPath>
@@ -197,7 +209,7 @@ function App() {
     const bounds = () => {
       const section = story.current!
       const origin = section.getBoundingClientRect().top + scrollY
-      const span = section.offsetHeight - innerHeight
+      const span = section.offsetHeight - (section.querySelector<HTMLElement>('.experience-sticky')?.offsetHeight ?? innerHeight)
       return { origin, span, end: origin + span, positions: [...scrollCheckpoints.map((value) => origin + span * value), origin + section.offsetHeight] }
     }
     const inside = () => { const section = bounds(); return scrollY >= section.origin - 2 && scrollY <= section.end + 2 }
@@ -451,7 +463,8 @@ function App() {
     if (!story.current) return
     const bounds = story.current.getBoundingClientRect()
     const position = scrollCheckpoints[index + 1]
-    checkpointNavigation.current(scrollY + bounds.top + (bounds.height - innerHeight) * position)
+    const frameHeight = story.current.querySelector<HTMLElement>('.experience-sticky')?.offsetHeight ?? innerHeight
+    checkpointNavigation.current(scrollY + bounds.top + (bounds.height - frameHeight) * position)
   }
 
   function advanceStory() {

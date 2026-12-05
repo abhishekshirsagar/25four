@@ -33,12 +33,12 @@ export function mobileOpeningWidth(width: number, height: number) {
   return Math.max(width * 1.35, height * 0.61875)
 }
 
-export function centralWindowLayout(width: number, height: number) {
+export function centralWindowLayout(width: number, height: number, coverHeight = height) {
   const layout = architectureLayout(width, height)
   const windowWidth = layout.roofWidth * 0.216
   const windowHeight = layout.top - layout.roofBase - 49
   const windowTop = layout.roofBase + 23
-  const openingWidth = width <= 650 ? mobileOpeningWidth(width, height) : Math.min(width - 48, 960) + 100
+  const openingWidth = width <= 650 ? mobileOpeningWidth(width, coverHeight) : Math.min(width - 48, 960) + 100
   const closeZoom = openingWidth / windowWidth
   return { windowWidth, windowHeight, windowTop, closeZoom, closeCenter: height * 0.18 + windowHeight * closeZoom / 2 }
 }

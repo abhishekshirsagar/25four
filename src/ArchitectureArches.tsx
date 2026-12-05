@@ -258,14 +258,15 @@ export default function ArchitectureArches({ svg, motif, vector, progress, entra
       return
     }
     const { width: viewportWidth, height } = state.size
+    const layoutHeight = state.camera instanceof THREE.PerspectiveCamera ? state.camera.view?.fullHeight ?? height : height
     const mobile = viewportWidth <= 650
     const facadeLineWidth = mobile ? mobileLineWidth : lineWidth
     measure.center.set(0, 1.6, 0).project(state.camera)
     measure.right.setFromMatrixColumn(state.camera.matrixWorld, 0)
     measure.point.set(0, 1.6, 0).add(measure.right).project(state.camera)
     const pixelsPerUnit = Math.abs(measure.point.x - measure.center.x) * viewportWidth / 2
-    const { drawingWidth: width, ledgeOverhang, top, arcadeHeight, bandHeight, roofBase, roofWidth, fitScale, fitOffset } = architectureLayout(viewportWidth, height, headingTop.current)
-    const window = centralWindowLayout(viewportWidth, height)
+    const { drawingWidth: width, ledgeOverhang, top, arcadeHeight, bandHeight, roofBase, roofWidth, fitScale, fitOffset } = architectureLayout(viewportWidth, layoutHeight, headingTop.current)
+    const window = centralWindowLayout(viewportWidth, layoutHeight, height)
     const pattern = centralWindowPattern(window.windowWidth, window.windowHeight, window.closeZoom)
     if (patternLayout.current !== pattern.key) {
       patternTexture.current?.dispose()
@@ -292,7 +293,7 @@ export default function ArchitectureArches({ svg, motif, vector, progress, entra
     parent.position.copy(measure.closeFocus).addScaledVector(measure.focus, -zoom)
     parent.updateMatrixWorld(true)
     measure.parentInverse.copy(parent.matrixWorld).invert()
-    const flatWidth = Math.min(globalThis.innerWidth * 0.78, 610, height * 0.74)
+    const flatWidth = Math.min(globalThis.innerWidth * 0.78, 610, layoutHeight * 0.74)
     const flatScale = flatWidth / (4 * pixelsPerUnit)
     curlPose.flatOrientation.copy(state.camera.quaternion).multiply(measure.front).multiply(curlPose.turn)
     curlPose.flatCenter.set(0, 1.6, 0).applyMatrix4(measure.parentInverse)
