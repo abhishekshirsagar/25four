@@ -109,13 +109,17 @@ function Wordmark({ onHome }: { onHome?: () => void }) {
 }
 
 const HeroArtwork = memo(function HeroArtwork({ ready, entrance, color }: { ready: boolean; entrance: number; color: string }) {
-  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, layoutHeight: window.innerHeight, coverHeight: window.innerHeight }))
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, layoutHeight: window.innerHeight, coverHeight: window.innerHeight, paintHeight: window.innerHeight }))
   useLayoutEffect(() => {
     const measure = () => {
+      const artwork = document.querySelector<HTMLElement>('.opening-artwork')
+      const phone = window.innerWidth <= 650 && matchMedia('(pointer: coarse)').matches
+      artwork?.style.setProperty('--opening-device-height', phone ? `${window.screen.height}px` : '0px')
       setViewport({
         width: window.innerWidth,
         layoutHeight: document.querySelector<HTMLElement>('.story-presentation')?.offsetHeight ?? window.innerHeight,
         coverHeight: document.querySelector<HTMLElement>('.experience-sticky')?.offsetHeight ?? window.innerHeight,
+        paintHeight: artwork?.offsetHeight ?? window.innerHeight,
       })
     }
     measure()
@@ -125,11 +129,12 @@ const HeroArtwork = memo(function HeroArtwork({ ready, entrance, color }: { read
   if (ready && (entrance > 0 || viewport.width > 650)) return null
   const theme = createEditionTheme(color)
   const opening = centralWindowLayout(viewport.width, viewport.layoutHeight, viewport.coverHeight)
-  const pattern = centralWindowPattern(opening.windowWidth, opening.windowHeight, opening.closeZoom)
+  const paintedHeight = Math.max(opening.windowHeight, (viewport.paintHeight - viewport.layoutHeight * 0.18) / opening.closeZoom)
+  const pattern = centralWindowPattern(opening.windowWidth, paintedHeight, opening.closeZoom)
   const sourceHeight = pattern.sourceHeight
   const path = `${vectorArchPath}L1370.03 ${sourceHeight}L553.976 ${sourceHeight}Z`
   return (
-    <div className="hero-graphic" aria-hidden="true" style={{ width: opening.windowWidth * opening.closeZoom, height: opening.windowHeight * opening.closeZoom, aspectRatio: 'auto', background: 'none' }}>
+    <div className="hero-graphic" aria-hidden="true" style={{ width: opening.windowWidth * opening.closeZoom, height: paintedHeight * opening.closeZoom, aspectRatio: 'auto', background: 'none' }}>
       <svg className="hero-motifs" viewBox={`553.976 0 ${1370.03 - 553.976} ${sourceHeight}`} style={{ mask: 'none' }}>
         <defs>
           <clipPath id="window-pattern-clip"><path d={path} /></clipPath>
