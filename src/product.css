@@ -1,4 +1,4 @@
-.experience { --scene-layout-height: 100lvh; --scene-render-height: max(calc(var(--scene-layout-height) + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)), var(--scene-screen-height, 0px)); position: relative; height: 430svh; }
+.experience { --scene-layout-height: 100lvh; --scene-render-height: max(calc(var(--scene-layout-height) + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)), var(--scene-screen-height, 0px)); --scene-scroll-height: 430svh; --scene-scroll-span: max(0px, calc(var(--scene-scroll-height) - var(--scene-render-height))); position: relative; height: var(--scene-scroll-height); }
 .experience[data-guided='true'] { touch-action: pan-x pinch-zoom; }
 .experience-sticky { --product-heading-top: 63svh; --product-copy-top: 80svh; position: sticky; top: 0; height: 100vh; height: var(--scene-render-height); min-height: 0; overflow: hidden; isolation: isolate; will-change: transform; }
 .landing { position: absolute; inset: 0; height: var(--scene-layout-height); overflow: hidden; z-index: 2; pointer-events: none; }
@@ -135,7 +135,7 @@
   .hero-poem { margin-bottom: 36px; font-size: 15px; line-height: 1.7; }
   .product-title { font-size: 68px; }
   .landing-bottom { height: calc(38svh - 50%); }
-  .experience { height: 380svh; }
+  .experience { --scene-scroll-height: 380svh; }
   .experience-sticky[data-editions='true'] { --finished-lamp-scale: .9; --finished-lamp-offset-y: -4.8svh; }
   .experience-sticky[data-editions='true'] .site-header::before { bottom: -8px; }
   .experience-sticky[data-editions='true']:not([data-returning='true']) .chapter-copy h2 { display: none; }
@@ -215,6 +215,17 @@
 
 @media (min-width: 651px) and (max-height: 500px) {
   .narrative { --lamp-framing-ratio: .38; }
+}
+
+@supports (animation-timeline: scroll(root block)) and (animation-range: 0px 1px) {
+  .experience-sticky { position: relative; isolation: auto; will-change: auto; animation: scene-scroll-pin 1s linear both; animation-timeline: scroll(root block); animation-range: 0px var(--scene-scroll-span); }
+  @keyframes scene-scroll-pin {
+    from { translate: 0 0; }
+    to { translate: 0 var(--scene-scroll-span); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .experience-sticky { animation-duration: 1s !important; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
