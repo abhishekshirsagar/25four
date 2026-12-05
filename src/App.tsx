@@ -265,6 +265,8 @@ function App() {
         return
       }
       cancelAnimationFrame(motionFrame)
+      cancelAnimationFrame(frame)
+      frame = 0
       clearTimeout(motionTimer)
       clearTimeout(settleTimer)
       const start = scrollY
@@ -374,7 +376,7 @@ function App() {
     }
     const measure = () => {
       frame = 0
-      if (!story.current) return
+      if (moving || (finishedAt > 0 && performance.now() - finishedAt < 220) || !story.current) return
       const section = bounds()
       const next = Math.max(0, Math.min(1, (scrollY - section.origin) / section.span))
       updateProgress(next)
@@ -391,7 +393,7 @@ function App() {
       if (!frame) frame = requestAnimationFrame(measure)
       clearTimeout(settleTimer)
       settleTimer = window.setTimeout(() => {
-        if (moving || !inside()) return
+        if (moving || (finishedAt > 0 && performance.now() - finishedAt < 220) || !inside()) return
         const target = bounds().positions.reduce((closest, position) => Math.abs(position - scrollY) < Math.abs(closest - scrollY) ? position : closest)
         if (Math.abs(target - scrollY) > 3) animateTo(target)
       }, 180)
