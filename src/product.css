@@ -1,6 +1,6 @@
 .experience { position: relative; height: 430svh; }
 .experience[data-guided='true'] { touch-action: pan-x pinch-zoom; }
-.opening-artwork { --opening-paint-height: max(calc(100lvh + env(safe-area-inset-bottom, 0px)), var(--opening-device-height, 0px)); position: relative; height: var(--opening-paint-height); margin-bottom: calc(-1 * var(--opening-paint-height)); overflow: clip; pointer-events: none; }
+.opening-artwork { --opening-paint-height: max(calc(100lvh + env(safe-area-inset-bottom, 0px)), var(--opening-device-height, 0px)); position: relative; height: var(--opening-paint-height); margin-bottom: calc(-1 * var(--opening-paint-height)); translate: 0 var(--opening-scroll-offset, 0px); overflow: clip; pointer-events: none; }
 .experience[data-guided='false'] .model-stage { visibility: hidden; }
 .experience-sticky { --product-heading-top: 63svh; --product-copy-top: 80svh; position: sticky; top: 0; height: 100vh; height: 100lvh; min-height: 0; overflow: hidden; isolation: isolate; will-change: transform; }
 .landing { position: absolute; inset: 0; overflow: hidden; z-index: 2; pointer-events: none; }

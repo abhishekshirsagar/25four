@@ -318,7 +318,7 @@ export default function ArchitectureArches({ svg, motif, vector, progress, entra
     backing.quaternion.copy(state.camera.quaternion)
     backing.scale.setScalar(1 / pixelsPerUnit)
     const backingOpacity = buildingOpacity * (1 - THREE.MathUtils.smootherstep(entrance, 0.68, 0.92))
-    backing.visible = backingOpacity > 0.001
+    backing.visible = backingOpacity > 0.001 && !(mobile && entrance < 0.92)
     backing.material.uniforms.opacity.value = backingOpacity
     backing.material.uniforms.tileSize.value = 48 / window.closeZoom
     centralOutline.position.copy(backing.position)

@@ -5,7 +5,7 @@ import EditionMap from './EditionMap'
 import type { KamanEdition } from './EditionMap'
 import { createEditionTheme } from './editionTheme'
 import './product.css'
-import { archCurlEnd, archCurlStart, architectureDetailOpacity, centralWindowLayout, centralWindowPattern, vectorArchPath, vectorTiltEnd } from './architectureLayout'
+import { archCurlEnd, archCurlStart, architectureDetailOpacity, architectureLayout, centralWindowLayout, centralWindowPattern, vectorArchPath, vectorTiltEnd } from './architectureLayout'
 
 const LampScene = lazy(() => import('./LampScene'))
 const scrollCheckpoints = [0, 0.075, 0.98]
@@ -109,7 +109,7 @@ function Wordmark({ onHome }: { onHome?: () => void }) {
 }
 
 const HeroArtwork = memo(function HeroArtwork({ ready, entrance, color }: { ready: boolean; entrance: number; color: string }) {
-  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, layoutHeight: window.innerHeight, coverHeight: window.innerHeight, paintHeight: window.innerHeight }))
+  const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, layoutHeight: window.innerHeight, coverHeight: window.innerHeight, paintHeight: window.innerHeight, headingTop: undefined as number | undefined }))
   useLayoutEffect(() => {
     const measure = () => {
       const artwork = document.querySelector<HTMLElement>('.opening-artwork')
@@ -120,21 +120,33 @@ const HeroArtwork = memo(function HeroArtwork({ ready, entrance, color }: { read
         layoutHeight: document.querySelector<HTMLElement>('.story-presentation')?.offsetHeight ?? window.innerHeight,
         coverHeight: document.querySelector<HTMLElement>('.experience-sticky')?.offsetHeight ?? window.innerHeight,
         paintHeight: artwork?.offsetHeight ?? window.innerHeight,
+        headingTop: document.querySelector<HTMLElement>('.edition-identity')?.offsetTop,
       })
     }
     measure()
     addEventListener('resize', measure)
     return () => removeEventListener('resize', measure)
   }, [])
-  if (ready && (entrance > 0 || viewport.width > 650)) return null
+  useLayoutEffect(() => {
+    const artwork = document.querySelector<HTMLElement>('.opening-artwork')
+    if (!artwork) return
+    const offset = entrance < 0.92 && viewport.width <= 650 ? Math.max(0, -(artwork.parentElement?.getBoundingClientRect().top ?? 0)) : 0
+    artwork.style.setProperty('--opening-scroll-offset', `${offset}px`)
+  }, [entrance, viewport.width, viewport.paintHeight])
+  if (ready && (entrance >= 0.92 || viewport.width > 650)) return null
   const theme = createEditionTheme(color)
   const opening = centralWindowLayout(viewport.width, viewport.layoutHeight, viewport.coverHeight)
+  const layout = architectureLayout(viewport.width, viewport.layoutHeight, viewport.headingTop)
+  const travel = easeOpening(Math.max(0, Math.min(1, entrance)))
+  const zoom = opening.closeZoom + (layout.fitScale - opening.closeZoom) * travel
+  const top = viewport.layoutHeight * 0.18 + (opening.windowTop * layout.fitScale + layout.fitOffset - viewport.layoutHeight * 0.18) * travel
+  const opacity = 1 - easeOpening(Math.max(0, Math.min(1, (entrance - 0.68) / 0.24)))
   const paintedHeight = Math.max(opening.windowHeight, (viewport.paintHeight - viewport.layoutHeight * 0.18) / opening.closeZoom)
   const pattern = centralWindowPattern(opening.windowWidth, paintedHeight, opening.closeZoom)
   const sourceHeight = pattern.sourceHeight
   const path = `${vectorArchPath}L1370.03 ${sourceHeight}L553.976 ${sourceHeight}Z`
   return (
-    <div className="hero-graphic" aria-hidden="true" style={{ width: opening.windowWidth * opening.closeZoom, height: paintedHeight * opening.closeZoom, aspectRatio: 'auto', background: 'none' }}>
+    <div className="hero-graphic" aria-hidden="true" style={{ top, width: opening.windowWidth * zoom, height: paintedHeight * zoom, opacity, aspectRatio: 'auto', background: 'none' }}>
       <svg className="hero-motifs" viewBox={`553.976 0 ${1370.03 - 553.976} ${sourceHeight}`} style={{ mask: 'none' }}>
         <defs>
           <clipPath id="window-pattern-clip"><path d={path} /></clipPath>
