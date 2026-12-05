@@ -1,7 +1,7 @@
 .experience { --scene-layout-height: 100lvh; --scene-render-height: max(calc(var(--scene-layout-height) + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)), var(--scene-screen-height, 0px)); --scene-scroll-height: 430svh; --scene-scroll-span: max(0px, calc(var(--scene-scroll-height) - var(--scene-render-height))); position: relative; height: var(--scene-scroll-height); }
 .experience[data-guided='true'] { touch-action: pan-x pinch-zoom; }
 .experience-sticky { --product-heading-top: 63svh; --product-copy-top: 80svh; position: sticky; top: 0; height: 100vh; height: var(--scene-render-height); min-height: 0; overflow: hidden; isolation: isolate; will-change: transform; }
-.landing { position: absolute; inset: 0; height: var(--scene-layout-height); overflow: hidden; z-index: 2; pointer-events: none; }
+.landing { position: absolute; inset: 0; height: var(--scene-layout-height); overflow: visible; z-index: 2; pointer-events: none; }
 .landing a { pointer-events: auto; }
 .hero-graphic { position: absolute; top: 18svh; left: 50%; width: min(calc(100vw + 52px), 1060px); aspect-ratio: 1; background: url('/kaman-hero-solid.svg') center / contain no-repeat; transform: translateX(-50%); }
 .hero-motifs { position: absolute; inset: 0; width: 100%; height: 100%; mask: url('/kaman-hero-solid.svg') center / contain no-repeat; }
