@@ -868,7 +868,7 @@ export default memo(function LampScene({ progress, entrance = 1, lightOn, reduce
   }, [ready, onReady])
 
   return (
-    <div ref={container} data-lamp-progress={safeProgress.toFixed(4)} data-lamp-loaded={ready}
+    <div ref={container} aria-busy={!ready && !unavailable} data-lamp-progress={safeProgress.toFixed(4)} data-lamp-loaded={ready}
       data-render-active={active}
       data-outline-owner="single-svg-surface" data-architecture-join={THREE.MathUtils.smootherstep(safeProgress, 0.075, archCurlEnd).toFixed(4)} data-entrance={entrance.toFixed(4)}
       data-graphic-fill={(1 - (!reducedMotion && safeProgress < 0.075 ? THREE.MathUtils.smootherstep(entrance, 0.68, 0.88) : THREE.MathUtils.smoothstep(entrance, 0.48, 0.94))).toFixed(4)}
@@ -915,7 +915,6 @@ export default memo(function LampScene({ progress, entrance = 1, lightOn, reduce
         notified.current = false
         setAttempt((value) => value + 1)
       }} />}
-      {!ready && !unavailable && <div role="status" style={{ position: 'absolute', left: 0, right: 0, bottom: '12%', textAlign: 'center', color: '#747b84', fontSize: 12, pointerEvents: 'none' }}>Loading 3D model...</div>}
     </div>
   )
 })
